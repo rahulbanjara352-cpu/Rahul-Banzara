@@ -86,7 +86,7 @@
       $('login').onsubmit = async e => {
         e.preventDefault(); $('l-go').disabled = true;
         try {
-          const [salt, want] = LOCK.split(':'), k = await crypto.subtle.importKey('raw', new TextEncoder().encode($('l-pass').value.trim().toLowerCase()), 'PBKDF2', false, ['deriveBits']);
+          const [salt, want] = LOCK.split(':'), k = await crypto.subtle.importKey('raw', new TextEncoder().encode($('l-pass').value.trim()), 'PBKDF2', false, ['deriveBits']);
           const got = hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 400000, salt: Uint8Array.from(salt.match(/../g), x => parseInt(x, 16)) }, k, 256));
           if (got === want) { localStorage.setItem('rb-owner', LOCK); $('l-pass').value = ''; startApp(); } else $('l-msg').textContent = 'Wrong code.';
         } catch (x) { console.error(x); $('l-msg').textContent = 'Could not unlock here. Open the admin link in Chrome.'; }
