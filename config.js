@@ -7,9 +7,9 @@ window.RB_CONFIG = {
   appId: "1:44842072138:web:ad0337f2eaab8a34700eb3"
 };
 
-// false: the admin still saves in the browser only. Set to true after the website address
-// is added in Firebase > Authentication > Settings > Authorized domains.
-window.RB_ADMIN_ONLINE = false;
+// true: the admin uses Google login and the online database. false: it saves in the browser only.
+
+window.RB_ADMIN_ONLINE = true;
 
 // First door of the admin: a scrambled check of the owner code, not the code itself.
 window.RB_LOCK = "260655c43d101872aec346b70a2a10b9:47fde7284e09611980b060be809128327d895058f28c36de5ee805fa18ea980b";
