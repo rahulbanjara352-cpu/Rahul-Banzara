@@ -14,7 +14,7 @@ Links, after GitHub Pages is on:
 - Website: https://rahulbanjara352-cpu.github.io/Rahul-Banzara/
 - Admin: https://rahulbanjara352-cpu.github.io/Rahul-Banzara/admin/
 
-**Do [SETUP.md](SETUP.md) once.** Until then the website sends bookings on WhatsApp only, and the admin opens with your owner code and saves only in the browser you open it in.
+The admin opens with your owner code and then your Google account. See [SETUP.md](SETUP.md).
 
 ## How it works
 

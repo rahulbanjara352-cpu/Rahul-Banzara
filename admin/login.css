@@ -1,5 +1,5 @@
-#login{position:fixed;inset:0;z-index:50;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px;overflow:auto;background:radial-gradient(60% 60% at 50% 0,#b43518,#5a1a16 55%,#14090c 100%)}
-#login>.f,#login>.b,#login>p{width:min(340px,100%)}
-#login h1{font-size:30px;margin-bottom:8px}
-#login p{margin:0;min-height:1.4em;color:#ffd9c9;text-align:center}
-#login>.b{min-height:50px}
+.door{position:fixed;inset:0;z-index:50;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px;overflow:auto;background:radial-gradient(60% 60% at 50% 0,#b43518,#5a1a16 55%,#14090c 100%)}
+.door>.f,.door>.b,.door>p{width:min(340px,100%)}
+.door h1{font-size:30px;margin-bottom:8px}
+.door p{margin:0;min-height:1.4em;color:#ffd9c9;text-align:center}
+.door>.b{min-height:50px}

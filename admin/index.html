@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' https://*.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; frame-src https://bookingrbphotography.firebaseapp.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' https://*.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="robots" content="noindex">
 <title>RB Studio</title>
 <meta name="theme-color" content="#14090c">
@@ -22,15 +22,19 @@
 <div id="dev"><div id="scr"><div id="app"></div></div>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div></div>
-<form id="login" hidden>
+<form id="login" class="door" hidden>
   <img src="../assets/img/logo.webp" alt="" width="96" height="96">
   <h1>RB Studio</h1>
-  <label class="f" id="l-e">Email<input id="l-email" type="email" autocomplete="username" required></label>
-  <label class="f"><span id="l-pl">Password</span><input id="l-pass" type="password" autocomplete="current-password" required></label>
+  <label class="f">Owner code<input id="l-pass" type="password" autocomplete="current-password" required></label>
   <p id="l-msg" role="alert"></p>
-  <button class="b p" id="l-go">Log in</button>
-  <button class="b t" type="button" id="l-forgot">Forgot password</button>
+  <button class="b p" id="l-go">Unlock</button>
 </form>
+<div id="glogin" class="door" hidden>
+  <img src="../assets/img/logo.webp" alt="" width="96" height="96">
+  <h1>RB Studio</h1>
+  <p id="g-msg" role="alert"></p>
+  <button class="b p" id="l-google" type="button">Continue with Google</button>
+</div>
 <input type="file" id="restore" accept=".json" hidden>
 <script src="../config.js"></script>
 <script src="../site-data.js"></script>

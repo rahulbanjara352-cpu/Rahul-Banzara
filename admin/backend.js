@@ -1,6 +1,6 @@
 // Admin side of the backend: login, online database, backup and the installable app.
 {
-  const C = window.RB_CONFIG || {}, cloud = !!(C.apiKey && C.projectId), $ = i => document.getElementById(i);
+  const C = window.RB_CONFIG || {}, cloud = !!(C.apiKey && C.projectId && window.RB_ADMIN_ONLINE), $ = i => document.getElementById(i);
   const COLS = ['bookings', 'clients', 'invoices', 'quotes', 'leads', 'edits', 'tasks', 'files', 'gear', 'expenses'];
   const ID = /^[A-Za-z0-9]{1,60}$/;
   const RB = window.RB = { cloud };
@@ -52,6 +52,25 @@
     finally { e.target.value = ''; }
   };
 
+  /* ---------- first door: the owner code, asked once on each device ---------- */
+  const gate = next => {
+  const LOCK = window.RB_LOCK || '', opened = () => { try { return localStorage.getItem('rb-owner') === LOCK; } catch (e) { return false; } };
+  if (!LOCK || opened()) next();
+  else {
+    const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+          $('l-msg').textContent = 'This page is private.'; $('login').hidden = false;
+    $('login').onsubmit = async e => {
+      e.preventDefault(); $('l-go').disabled = true;
+      try {
+        const [salt, want] = LOCK.split(':'), k = await crypto.subtle.importKey('raw', new TextEncoder().encode($('l-pass').value.trim()), 'PBKDF2', false, ['deriveBits']);
+        const got = hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 400000, salt: Uint8Array.from(salt.match(/../g), x => parseInt(x, 16)) }, k, 256));
+        if (got === want) { localStorage.setItem('rb-owner', LOCK); $('l-pass').value = ''; next(); } else $('l-msg').textContent = 'Wrong code.';
+      } catch (x) { console.error(x); $('l-msg').textContent = 'Could not unlock here. Open the admin link in Chrome.'; }
+      $('l-go').disabled = false;
+    };
+  }
+  };
+
   if (!cloud) {
     /* ---------- before the database is connected: this browser only ---------- */
     const KEY = 'rb-studio-data', SITE = 'rb-studio-site';
@@ -77,22 +96,7 @@
     readAll = async () => load();
     writeAll = async (d, s) => { store(d); if (s) localStorage.setItem(SITE, JSON.stringify(s)); };
     addEventListener('storage', e => { if (e.key === KEY) fire(); });
-    const LOCK = window.RB_LOCK || '', opened = () => { try { return localStorage.getItem('rb-owner') === LOCK; } catch (e) { return false; } };
-    if (!LOCK || opened()) startApp();
-    else {
-      const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-      $('l-e').hidden = $('l-forgot').hidden = true; $('l-email').required = false; $('l-pl').textContent = 'Owner code'; $('l-go').textContent = 'Unlock';
-      $('l-msg').textContent = 'This page is private.'; $('login').hidden = false;
-      $('login').onsubmit = async e => {
-        e.preventDefault(); $('l-go').disabled = true;
-        try {
-          const [salt, want] = LOCK.split(':'), k = await crypto.subtle.importKey('raw', new TextEncoder().encode($('l-pass').value.trim()), 'PBKDF2', false, ['deriveBits']);
-          const got = hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 400000, salt: Uint8Array.from(salt.match(/../g), x => parseInt(x, 16)) }, k, 256));
-          if (got === want) { localStorage.setItem('rb-owner', LOCK); $('l-pass').value = ''; startApp(); } else $('l-msg').textContent = 'Wrong code.';
-        } catch (x) { console.error(x); $('l-msg').textContent = 'Could not unlock here. Open the admin link in Chrome.'; }
-        $('l-go').disabled = false;
-      };
-    }
+    gate(startApp);
   } else {
     /* ---------- online: Firebase login and Firestore ---------- */
     const app = FB.initializeApp(C), auth = FB.initializeAuth(app, { persistence: FB.browserLocalPersistence });
@@ -109,7 +113,7 @@
       collection: c => ({ onSnapshot: (cb, bad) => FB.onSnapshot(FB.collection(fs, c), cb, bad) }),
       doc: p => ({ set: v => set(p, v), delete: () => send(FB.deleteDoc(ref(p))), onSnapshot: (cb, bad) => FB.onSnapshot(ref(p), s => cb({ exists: s.exists(), data: () => s.data() }), bad) })
     };
-    const siteRef = () => ref('public/site'), parse = s => s.exists() ? JSON.parse(s.data().json) : null;
+    const siteRef = () => ref('public/site'), parse = s => s.exists() && s.data().json ? JSON.parse(s.data().json) : null;
     RB.publish = async s => { RB.site = s; await set('public/site', { json: JSON.stringify(s), at: Date.now() }); };
     RB.onSite = cb => FB.onSnapshot(siteRef(), s => { const v = parse(s); if (v) { RB.site = v; cb(JSON.parse(JSON.stringify(v))); } }, e => console.error(e));
     currentSite = () => RB.site;
@@ -132,25 +136,45 @@
     const openToAll = () => fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(C.projectId)}/databases/(default)/documents/settings/invoice?key=${encodeURIComponent(C.apiKey)}`)
       .then(r => r.status === 200 || r.status === 404 ? 'Danger: anyone can read your data. Publish backend/firestore.rules in Firebase now.' : '', () => '');
 
-    let running = false;
-    FB.onAuthStateChanged(auth, async user => {
-      if (!user) { if (!running) { $('login').hidden = false; $('l-email').focus(); } return; }
-      if (running) return;
-      running = true; RB.email = user.email; msg('Opening your studio…');
-      RB.site = await Promise.race([FB.getDoc(siteRef()).then(parse), wait(6000)]).catch(() => null) || window.RB_SITE;
-      RB.warning = openToAll();
-      startApp();
-    });
-    const say = e => ({ 'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong email or password.', 'auth/user-not-found': 'Wrong email or password.', 'auth/invalid-email': 'Check the email address.', 'auth/too-many-requests': 'Too many tries. Wait a few minutes.', 'auth/network-request-failed': 'No internet connection.', 'auth/operation-not-allowed': 'Turn on Email/Password in Firebase Authentication.', 'auth/invalid-api-key': 'The apiKey in config.js is not right.' })[e.code] || 'Could not log in (' + (e.code || e.message) + ').';
-    $('login').onsubmit = async e => {
-      e.preventDefault(); $('l-go').disabled = true; msg('Logging in…');
-      try { await FB.signInWithEmailAndPassword(auth, $('l-email').value.trim(), $('l-pass').value); $('l-pass').value = ''; } catch (x) { msg(say(x)); }
-      $('l-go').disabled = false;
+    // Requests from the website: move each one into Requests, once, even with two devices open
+    const takeRequests = () => FB.onSnapshot(FB.collection(fs, 'requests'), q => q.docs.forEach(d => {
+      if (!d.metadata.fromCache) FB.runTransaction(fs, async tx => {
+        const s = await tx.get(d.ref); if (!s.exists()) return;
+        const r = s.data(), y = (RB.site.types || []).find(t => t.id === r.typeId), at = r.at?.toMillis?.() || Date.now();
+        tx.set(ref('bookings/' + d.id), { ...r, at, e: Math.min(1440, Math.round(r.s + (+y?.h || 4) * 60)), typeName: y?.name || 'Shoot', amount: +y?.price || 0, status: 'pending' });
+        tx.delete(d.ref);
+      }).catch(e => console.error('request', e));
+    }), e => console.error(e));
+
+    // First time online: bring what this browser had saved before
+    const moveOld = async () => {
+      if (localStorage.getItem('rb-moved')) return;
+      const old = JSON.parse(localStorage.getItem('rb-studio-data') || '{}'), site = JSON.parse(localStorage.getItem('rb-studio-site') || 'null');
+      for (const [p, v] of Object.entries(old)) if (!(await FB.getDoc(ref(p))).exists()) await FB.setDoc(ref(p), v);
+      if (!(await FB.getDoc(siteRef())).exists()) await FB.setDoc(siteRef(), { json: JSON.stringify(site || window.RB_SITE), at: Date.now() });
+      localStorage.setItem('rb-moved', '1');
     };
-    $('l-forgot').onclick = async () => {
-      const m = $('l-email').value.trim();
-      if (!m) { msg('Type your email first.'); $('l-email').focus(); return; }
-      try { await FB.sendPasswordResetEmail(auth, m); msg('If this email has an account, a reset link is on its way.'); } catch (x) { msg(say(x)); }
+
+    let running = false;
+    const google = $('l-google'), gm = t => { $('g-msg').textContent = t; }, askLogin = () => { $('login').hidden = true; $('glogin').hidden = false; };
+    gate(() => FB.onAuthStateChanged(auth, async user => {
+      if (running) return;
+      if (!user) { askLogin(); return; }
+      running = true; askLogin(); google.disabled = true; gm('Opening your studio…'); RB.email = user.email;
+      try {
+        await Promise.race([FB.getDoc(ref('settings/invoice')), wait(6000)]);
+        if (navigator.onLine) await Promise.race([moveOld(), wait(20000)]);
+        RB.site = await Promise.race([FB.getDoc(siteRef()).then(parse), wait(6000)]) || window.RB_SITE;
+      } catch (e) {
+        if (e.code === 'permission-denied') { await FB.signOut(auth); running = false; google.disabled = false; gm(user.email + ' cannot open this studio. Use your owner account.'); return; }
+        console.error(e); RB.site ||= window.RB_SITE;
+      }
+      $('glogin').hidden = true; RB.warning = openToAll(); startApp(); takeRequests();
+    }));
+    google.onclick = async () => {
+      google.disabled = true; gm('');
+      try { await FB.signInWithPopup(auth, new FB.GoogleAuthProvider(), FB.browserPopupRedirectResolver); }
+      catch (e) { gm({ 'auth/popup-closed-by-user': 'The Google window was closed.', 'auth/cancelled-popup-request': '', 'auth/popup-blocked': 'Allow pop-ups for this page, then try again.', 'auth/unauthorized-domain': 'Add this website address in Firebase > Authentication > Settings > Authorized domains.', 'auth/network-request-failed': 'No internet connection.' }[e.code] ?? 'Could not log in (' + (e.code || e.message) + ').'); google.disabled = false; }
     };
   }
 }
