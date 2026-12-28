@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' https://*.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="robots" content="noindex">
+<title>RB Studio</title>
+<meta name="theme-color" content="#14090c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="RB Studio">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../assets/img/icon-192.png">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Inter+Tight:wght@200;300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="login.css">
+</head>
+<body>
+<div id="vers"></div>
+<div id="dev"><div id="scr"><div id="app"></div></div>
+<div id="modal"></div>
+<div id="toast" role="status" aria-live="polite"></div></div>
+<form id="login" hidden>
+  <img src="../assets/img/logo.webp" alt="" width="96" height="96">
+  <h1>RB Studio</h1>
+  <label class="f">Email<input id="l-email" type="email" autocomplete="username" required></label>
+  <label class="f">Password<input id="l-pass" type="password" autocomplete="current-password" required></label>
+  <p id="l-msg" role="alert"></p>
+  <button class="b p" id="l-go">Log in</button>
+  <button class="b t" type="button" id="l-forgot">Forgot password</button>
+</form>
+<input type="file" id="restore" accept=".json" hidden>
+<script src="../config.js"></script>
+<script src="../site-data.js"></script>
+<script src="../assets/vendor/firebase.js"></script>
+<script src="backend.js"></script>
+</body>
+</html>
