@@ -1,4 +1,4 @@
-// Website motion: the "I shoot" reel and the photography game. Used by app.js through window.RBPlay.
+// Website motion: the "I shoot" reel and the camera. Used by app.js through window.RBPlay.
 {
   const ROOT = new URL('..', document.currentScript.src).href, $ = i => document.getElementById(i);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -59,7 +59,7 @@
       glow(x, W, H, .8, .1, .9, ['#8a2f1d', '#3c1315', '#14090c']);
       const n = 64, wide = W > H; x.lineWidth = Math.max(1, H * .0075);
       for (let i = 0; i < n; i++) { const k = i / n, sh = .5 + .5 * sin(k * 15 + sin(t * .7) * 2 + t * .9); x.strokeStyle = `rgba(${lerp(120, 255, sh)},${lerp(32, 176, sh * sh)},${lerp(26, 118, sh * sh)},.92)`; x.beginPath();
-        for (let j = 0; j <= 40; j++) { const v = j / 40, w = sin(v * 4.2 + t * 1.2 + k * 2.4) * .075 + sin(v * 8 - t * .9 + k * 5) * .028, px = wide ? W * (.4 + .56 * k + w * (1 + k) - v * .1) : W * (.04 + .92 * k + w), py = H * (wide ? v * 1.06 - .03 : v * .72 - .03); j ? x.lineTo(px, py) : x.moveTo(px, py); }
+        for (let j = 0; j <= 40; j++) { const v = j / 40, w = sin(v * 4.2 + t * 1.2 + k * 2.4) * .075 + sin(v * 8 - t * .9 + k * 5) * .028, px = wide ? W * (.4 + .56 * k + w * (1 + k) - v * .1) : W * (.04 + .92 * k + w), py = H * (v * 1.06 - .03); j ? x.lineTo(px, py) : x.moveTo(px, py); }
         x.stroke(); }
     },
     reels(x, W, H, t) { // vertical videos rolling past, with your own work in them
@@ -120,53 +120,105 @@
     const on = document.querySelector('.rk .on i'); if (on) on.style.transform = `scaleX(${reel.stop || calm.matches ? 1 : cl(t / HOLD)})`;
   };
 
-  /* ---------- the game: press the shutter when the product is centred and sharp ---------- */
-  // image, where the product is in it, speed
-  const SHOTS = [[0, 338, 290, .8], [1, 330, 205, .95], [2, 335, 175, 1.1], [3, 365, 312, 1.25]], TIME = 12, VW = 414, VH = 276;
-  const g = { on: false, n: 0, t0: 0, hold: 0, got: [], best: 0, name: '' };
-  try { g.best = +localStorage.getItem('rb-game') || 0; } catch (e) {}
-  const soft = pics.map(() => null);
-  const blurOf = i => {
-    if (soft[i]) return soft[i]; const im = pics[i], c = document.createElement('canvas'); c.width = 668; c.height = 520; const x = c.getContext('2d');
-    if ('filter' in x) { x.filter = 'blur(13px)'; x.drawImage(im, -26, -20, 720, 560); } else { const s = document.createElement('canvas'); s.width = 34; s.height = 26; s.getContext('2d').drawImage(im, 0, 0, 34, 26); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, 668, 520); }
-    return soft[i] = c;
+  /* ---------- the camera: Rahul clicks and his best product photos come out, or the visitor shoots ---------- */
+  const me = new Image(); me.src = ROOT + 'assets/img/rahul-camera.webp';
+  // photo, centre of the product, height of the crop (prints are 4:5), what it is
+  const BEST = [[0, 338, 260, 520, 'Perfume bottle held in warm light'], [1, 340, 235, 450, 'Layered drink in a glass'], [2, 335, 165, 250, 'Diamond ring on red'], [3, 225, 190, 380, 'Gold necklace on a stand'], [0, 340, 262, 320, 'Perfume label up close'], [1, 345, 205, 280, 'Colours of the drink up close'], [2, 480, 170, 250, 'Diamond ring on green'], [3, 455, 325, 385, 'Pair of gold earrings']];
+  const SUBJ = [[0, 338, 262, .8], [1, 340, 215, .95], [3, 400, 310, 1.1], [2, 335, 180, 1.25]];
+  const SET = ['1/200  f/2.8  ISO 100', '1/160  f/4  ISO 200', '1/250  f/8  ISO 100', '1/125  f/5.6  ISO 200'];
+  const cam = { root: null, mode: 'me', n: 0, got: [], t0: 0, next: 0, last: -9, hold: 0, beep: 0, sheet: false, name: '', mute: false, back: null };
+  const now = () => performance.now() / 1000;
+
+  /* sound: made in the browser, starts only after a tap */
+  let ac = null, noise = null;
+  const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); if (!noise) { noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch (e) {} };
+  const burst = (at0, len, type, freq, vol) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), t = ac.currentTime + at0; s.buffer = noise; f.type = type; f.frequency.value = freq; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(f).connect(v).connect(ac.destination); s.start(t, Math.random() * .5, len + .02); };
+  const tone = (at0, len, a, b, vol, type = 'sine') => { const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + at0; o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + len); v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len + .02); };
+  const loud = f => { if (ac && noise && !cam.mute) try { f(); } catch (e) {} };
+  const clickSound = () => loud(() => { burst(0, .035, 'bandpass', 3200, .9); tone(0, .05, 190, 70, .5); burst(.012, .16, 'lowpass', 900, .35); burst(.085, .03, 'bandpass', 2300, .7); tone(.085, .04, 150, 60, .35); for (let i = 0; i < 4; i++) burst(.15 + i * .022, .012, 'highpass', 4200, .12); tone(.25, 1, 2200, 7600, .012); });
+  const beepSound = () => loud(() => { tone(0, .05, 2350, 2350, .07); tone(.09, .05, 2350, 2350, .07); });
+
+  const shotOf = i => { // one of Rahul's photos as a print
+    const b = BEST[i]; if (b.url) return b.url; const [p, x, y, h] = b, w = h * .8, c = document.createElement('canvas'); c.width = 640; c.height = 800; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+    g.drawImage(pics[p], cl(x - w / 2, 0, 668 - w), cl(y - h / 2, 0, 520 - h), w, h, 0, 0, 640, 800); return b.url = c.toDataURL('image/jpeg', .9);
   };
-  const pose = t => { // how far the product is from the centre, and how sharp it is
-    const [, px, py, v] = SHOTS[g.n], k = t * v + g.n * 1.7, a = sin(k * 1.25 + 1.1), b = sin(k * .95 + .5), side = (q, lo, hi) => q < 0 ? q * lo : q * hi;
-    return { ox: side(a, Math.min(120, px - VW / 2), Math.min(120, 668 - px - VW / 2)), oy: side(b, Math.min(95, py - VH / 2), Math.min(95, 520 - py - VH / 2)), f: Math.pow(.5 + .5 * cos(k * 1.7 + .9), .8) };
+  const soft = [];
+  const blurOf = i => { if (soft[i]) return soft[i]; const c = document.createElement('canvas'), s = document.createElement('canvas'); c.width = 668; c.height = 520; const x = c.getContext('2d'); if ('filter' in x) { x.filter = 'blur(13px)'; x.drawImage(pics[i], -26, -20, 720, 560); } else { s.width = 34; s.height = 26; s.getContext('2d').drawImage(pics[i], 0, 0, 34, 26); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, 668, 520); } return soft[i] = c; };
+  const pose = (t, a) => { // visitor's view: how far the product is from the centre, and how sharp
+    const [, px, py, v] = SUBJ[cam.n % 4], h = Math.min(430, 440 / a), w = h * a, k = t * v + cam.n * 1.7, side = (q, lo, hi) => q < 0 ? q * Math.min(110, Math.max(0, lo)) : q * Math.min(110, Math.max(0, hi));
+    return { w, h, px, py, ox: side(sin(k * 1.25 + 1.1), px - w / 2, 668 - px - w / 2), oy: side(sin(k * .95 + .5), py - h / 2, 520 - py - h / 2), f: Math.pow(.5 + .5 * cos(k * 1.7 + .9), .8) };
   };
   const score = p => Math.round(55 * cl(1.12 - Math.hypot(p.ox, p.oy) / 95) + 45 * cl(p.f * 1.1));
-  const gameBody = () => {
-    const avg = g.got.length ? Math.round(g.got.reduce((a, s) => a + s.s, 0) / SHOTS.length) : 0;
-    if (!g.on && g.got.length) return `<div class="gs">${g.got.map(s => `<figure><img src="${s.img}" alt=""><figcaption>${s.s}</figcaption></figure>`).join('')}</div><div class="ge"><div><b>${avg}</b><span>out of 100</span></div><p>${avg >= 85 ? 'You have the eye. Come and assist me.' : avg >= 60 ? 'Good eye. One more take?' : 'Every photographer starts here. Try again.'}<br><small>Your best: ${g.best}</small></p><div class="row"><button class="b p" data-game="start">Play again</button><button class="b" data-a="jump" data-v="book">Book ${esc(g.name)} instead</button></div></div>`;
-    return `<div class="gv"><canvas id="game-c" width="900" height="600" ${g.on ? 'data-game="shoot"' : ''} aria-label="Camera view"></canvas>${g.on ? '' : '<button class="b pill gp1" data-game="start">Play</button>'}</div>${g.on ? `<div class="gb"><span>Shot ${g.n + 1} of ${SHOTS.length}</span><button class="shut" id="shut" data-game="shoot" aria-label="Take the photo"></button><span id="game-m" role="status"></span></div>` : ''}`;
+  const subject = (x, p, W, H) => { const i = SUBJ[cam.n % 4][0], a = [cl(p.px + p.ox - p.w / 2, 0, 668 - p.w), cl(p.py + p.oy - p.h / 2, 0, 520 - p.h), p.w, p.h, 0, 0, W, H]; x.globalAlpha = 1; x.drawImage(blurOf(i), ...a); x.globalAlpha = cl(p.f * 1.15 - .1); x.drawImage(pics[i], ...a); x.globalAlpha = 1; };
+  const studio = (x, W, H, t) => { // Rahul with his camera; returns where his lens is
+    const a = W / H, m = calm.matches ? 0 : 1, z = .965 + .018 * cos(t * .5) * m, bw = a < .75 ? 1280 * a : 960, bh = a < .75 ? 1280 : 960 / a, w = bw * z, h = bh * z, x0 = (a < .75 ? 0 : 0) + (bw - w) * (.5 + .4 * sin(t * .7) * m), y0 = Math.max(0, Math.min(1280 - bh, 1230 - bh)) + (bh - h) * (.5 + .4 * cos(t * .9) * m);
+    x.drawImage(me, x0, y0, w, h, 0, 0, W, H); return [(112 - x0) / w * W, (1105 - y0) / h * H];
   };
-  const gameHTML = name => { g.name = name; return `<div class="gm"><div><h2>Can you get the shot?</h2><p>The camera is moving and the focus drifts. Press the shutter when the product is in the box and sharp. You have four shots.</p></div><div class="gq" id="game">${gameBody()}</div></div>`; };
-  const redraw = () => { const e = $('game'); if (e) e.innerHTML = gameBody(); };
-  const start = () => { Object.assign(g, { on: true, n: 0, got: [], hold: 0, t0: performance.now() / 1000 }); redraw(); $('shut')?.focus({ preventScroll: true }); };
-  const view = (x, p, W = 900, H = 600) => { const [i, px, py] = SHOTS[g.n], a = [px + p.ox - VW / 2, py + p.oy - VH / 2, VW, VH, 0, 0, W, H]; x.globalAlpha = 1; x.drawImage(blurOf(i), ...a); x.globalAlpha = cl(p.f * 1.15 - .1); x.drawImage(pics[i], ...a); x.globalAlpha = 1; };
-  const shoot = late => {
-    if (!g.on || g.hold) return; const now = performance.now() / 1000, p = pose(now - g.t0), s = late ? 0 : score(p), c = document.createElement('canvas'); c.width = 420; c.height = 280; view(c.getContext('2d'), p, 420, 280);
-    g.got.push({ s, img: c.toDataURL('image/jpeg', .85) }); g.hold = now; g.p = p; const m = $('game-m'); if (m) m.textContent = late ? 'Too late' : s >= 85 ? s + ', perfect' : s >= 60 ? s + ', good' : p.f < .5 ? s + ', soft focus' : s + ', off centre';
+  const corners = (x, cx, cy, r, len, col, lw) => { x.strokeStyle = col; x.lineWidth = lw; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const X = cx + a * r, Y = cy + b * r; x.beginPath(); x.moveTo(X - a * len, Y); x.lineTo(X, Y); x.lineTo(X, Y - b * len); x.stroke(); } };
+  const finder = (c, t) => {
+    const x = fit(c, 1400), W = c.width, H = c.height, u = Math.min(W, H); let good = false, cx = W / 2, cy = H / 2, r = u * .2;
+    if (cam.mode === 'me') {
+      const [lx, ly] = studio(x, W, H, t), k = t - cam.last; cx = lx; cy = ly; r = u * .11; good = cam.root && cam.next - t < .5 && !cam.sheet; cam.lens = [lx / W, ly / H];
+      if (k >= 0 && k < .5 && !calm.matches) { const p = Math.pow(1 - k / .5, 2), g = x.createRadialGradient(lx, ly, 0, lx, ly, Math.max(W, H) * .9); g.addColorStop(0, `rgba(255,255,255,${p})`); g.addColorStop(.16, `rgba(255,250,240,${p * .85})`); g.addColorStop(1, 'rgba(255,240,220,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    } else { const p = cam.hold ? cam.pose : pose(t - cam.t0, W / H); subject(x, p, W, H); good = score(p) >= 80; }
+    const v = x.createRadialGradient(W / 2, H / 2, u * .45, W / 2, H / 2, Math.hypot(W, H) * .56); v.addColorStop(0, 'rgba(10,4,5,0)'); v.addColorStop(1, 'rgba(10,4,5,.6)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(255,236,225,.2)'; x.lineWidth = Math.max(1, u * .002); x.beginPath(); for (const k of [1, 2]) { x.moveTo(W * k / 3, 0); x.lineTo(W * k / 3, H); x.moveTo(0, H * k / 3); x.lineTo(W, H * k / 3); } x.stroke();
+    corners(x, W / 2, H / 2, u * .46, u * .07, 'rgba(255,236,225,.75)', Math.max(2, u * .005)); corners(x, cx, cy, r, r * .34, good ? '#7dffb0' : '#ffd0a0', Math.max(2, u * .008));
   };
-  const drawGame = now => {
-    const c = $('game-c'); if (!c || !seen(c)) { if (g.on && !g.hold && g.last) g.t0 += now - g.last; g.last = now; return; } g.last = now;
-    if (!pics.every(ok)) return; const x = c.getContext('2d');
-    if (!g.on) { const n = g.n; g.n = 0; view(x, calm.matches ? { ox: 0, oy: 0, f: 1 } : pose(now * .45)); g.n = n; x.fillStyle = 'rgba(20,9,12,.35)'; x.fillRect(0, 0, 900, 600); return; }
-    if (g.hold && now - g.hold > 1.1) { g.hold = 0; if (++g.n >= SHOTS.length) { g.on = false; g.n = 0; const a = Math.round(g.got.reduce((q, s) => q + s.s, 0) / SHOTS.length); if (a > g.best) { g.best = a; try { localStorage.setItem('rb-game', a); } catch (e) {} } redraw(); return; } g.t0 = now; redraw(); $('shut')?.focus({ preventScroll: true }); return; }
-    const t = g.hold ? g.hold - g.t0 : now - g.t0; if (!g.hold && t > TIME) { shoot(true); return; } const p = g.hold ? g.p : pose(t), good = score(p) >= 80; view(x, p);
-    x.strokeStyle = 'rgba(255,236,225,.22)'; x.lineWidth = 1.5; x.beginPath(); for (const k of [1, 2]) { x.moveTo(300 * k, 0); x.lineTo(300 * k, 600); x.moveTo(0, 200 * k); x.lineTo(900, 200 * k); } x.stroke();
-    x.strokeStyle = good ? '#7dffb0' : '#ffece1'; x.lineWidth = 5; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const X = 450 + a * 165, Y = 300 + b * 165; x.beginPath(); x.moveTo(X - a * 46, Y); x.lineTo(X, Y); x.lineTo(X, Y - b * 46); x.stroke(); }
-    x.fillStyle = 'rgba(20,9,12,.6)'; x.fillRect(0, 588, 900, 12); x.fillStyle = '#f87f23'; x.fillRect(0, 588, 900 * (1 - t / TIME), 12);
-    if (g.hold) { const k = cl((now - g.hold) / .28), h = 300 * (1 - Math.abs(k * 2 - 1)); x.fillStyle = '#0b0506'; x.fillRect(0, 0, 900, h); x.fillRect(0, 600 - h, 900, h); }
+
+  const camBody = (mini, name) => `<div class="cbody${mini ? ' mini' : ''}"><div class="plate" aria-hidden="true"><span class="dial"><i></i></span><span class="fhead"></span><span class="knob"></span></div><div class="lcd"><canvas id="${mini ? 'cam-m' : 'cam-c'}" aria-hidden="true"></canvas>${mini ? '<button class="b pill" data-cam="open">Open the camera</button>' : '<div class="prints" id="cam-p"></div>'}</div>${mini ? '' : `<div class="deck"><button class="tray" data-cam="sheet" aria-label="See the photos"><span id="cam-n">0</span></button><button class="shut" id="shut" data-cam="fire" aria-label="Take a photo"></button><p id="cam-r">${SET[0].split('  ').join('<br>')}</p></div>`}</div>`;
+  const gameHTML = name => { cam.name = name; return `<div class="gm"><div><h2>Step behind my camera</h2><p>I click, the flash fires, and my best product photos come out. Then take the camera and try it yourself.</p></div>${camBody(true, name)}</div>`; };
+
+  const openCam = () => {
+    if (cam.root) return; wake(); cam.back = document.activeElement; const d = cam.root = document.createElement('div'); d.id = 'cam'; d.className = 'cam wb'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Camera');
+    d.innerHTML = `<div class="cbar"><button class="cx" data-cam="close" aria-label="Close the camera">✕</button><div class="cmode"><button data-cam="me">${esc(cam.name)} shoots</button><button data-cam="you">You shoot</button></div><button class="cx" data-cam="mute" id="cam-s"></button></div>${camBody(false)}<p class="chint" id="cam-h" role="status"></p><div class="sheet" id="cam-sheet" hidden></div><div class="fl" id="cam-f"></div>`;
+    document.body.append(d); sound(); begin('me');
+  };
+  const closeCam = () => { cam.root?.remove(); cam.root = null; cam.mode = 'me'; cam.last = -9; if (cam.back?.isConnected) cam.back.focus({ preventScroll: true }); };
+  const sound = () => { const b = $('cam-s'); b.setAttribute('aria-label', cam.mute ? 'Turn sound on' : 'Turn sound off'); b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>${cam.mute ? '<path d="M16 9.5l5 5m0-5l-5 5"/>' : '<path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/>'}</svg>`; };
+  const total = () => cam.mode === 'me' ? BEST.length : SUBJ.length;
+  const begin = mode => {
+    const t = now(); Object.assign(cam, { mode, n: 0, got: [], t0: t, next: t + 1.5, last: -9, hold: 0, beep: 0, sheet: false, end: 0 }); $('cam-p').innerHTML = ''; $('cam-sheet').hidden = true; cam.root.classList.remove('done'); tray();
+    cam.root.querySelectorAll('.cmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === mode)); $('cam-h').textContent = mode === 'me' ? 'Watch, or tap the shutter to click faster' : 'Tap the shutter when the product is centred and sharp'; $('shut').focus({ preventScroll: true });
+  };
+  const tray = () => { const b = cam.root.querySelector('.tray'), l = cam.got.at(-1); b.style.backgroundImage = l ? `url(${l.img})` : ''; b.disabled = !l; $('cam-n').textContent = `${cam.got.length}/${total()}`; };
+  const putAway = () => $('cam-p').querySelectorAll('.print:not(.out)').forEach(e => { // slide the print into the tray
+    e.classList.add('out'); const a = e.getBoundingClientRect(), b = cam.root.querySelector('.tray').getBoundingClientRect(), k = b.width / a.width;
+    const m = e.animate([{ transform: 'translate(-50%,-50%) rotate(-2deg)', opacity: 1 }, { transform: `translate(calc(-50% + ${b.x + b.width / 2 - a.x - a.width / 2}px),calc(-50% + ${b.y + b.height / 2 - a.y - a.height / 2}px)) scale(${k})`, opacity: .3 }], { duration: calm.matches ? 1 : 360, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }); m.onfinish = () => { e.remove(); if (cam.root) tray(); };
+  });
+  const fire = () => {
+    const t = now(); if (!cam.root || cam.sheet || t - cam.last < .8 || cam.hold || cam.got.length >= total() || !pics.every(ok) || !ok(me)) return; wake(); putAway(); let s;
+    if (cam.mode === 'me') s = { img: shotOf(cam.n), alt: BEST[cam.n][4] };
+    else { const c = $('cam-c'), p = cam.pose = pose(t - cam.t0, c.width / c.height), o = document.createElement('canvas'), q = { ...p }; if (p.w / p.h > .8) q.w = p.h * .8; else q.h = p.w / .8; o.width = 640; o.height = 800; subject(o.getContext('2d'), q, 640, 800); const v = score(p); s = { img: o.toDataURL('image/jpeg', .88), alt: 'Your photo', s: v, say: v >= 85 ? 'Perfect' : v >= 60 ? 'Good shot' : p.f < .5 ? 'Soft focus' : 'Off centre' }; cam.hold = t; }
+    cam.got.push(s); cam.last = t; cam.next = t + 2.7; cam.beep = 0; clickSound(); navigator.vibrate?.(25);
+    if (!calm.matches) { $('cam-f').animate([{ opacity: .85 }, { opacity: 0 }], { duration: 380, easing: 'ease-out' }); cam.root.querySelector('.fhead').animate([{ background: '#fff', boxShadow: '0 0 70px 30px rgba(255,245,225,.95)' }, {}], { duration: 600, easing: 'ease-out' }); }
+    cam.root.querySelector('.dial i').style.transform = `rotate(${cam.got.length * 45}deg)`; $('cam-r').innerHTML = SET[cam.got.length % 4].split('  ').join('<br>');
+    const f = document.createElement('figure'); f.className = 'print'; f.innerHTML = `<img src="${s.img}" alt="${esc(s.alt)}">${s.say ? `<figcaption><b>${s.s}</b> ${s.say}</figcaption>` : ''}`; $('cam-p').append(f);
+    const L = cam.mode === 'me' && cam.lens ? cam.lens : [.5, .5], r = $('cam-p').getBoundingClientRect(), from = `translate(calc(-50% + ${(L[0] - .5) * r.width}px),calc(-50% + ${(L[1] - .5) * r.height}px)) scale(.06) rotate(-28deg)`;
+    f.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: from, filter: 'brightness(4)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translate(-50%,-50%) scale(1.05) rotate(1deg)', filter: 'brightness(2.2)', offset: .7 }, { transform: 'translate(-50%,-50%) rotate(-2deg)', filter: 'brightness(1)', opacity: 1 }], { duration: calm.matches ? 200 : 620, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    cam.n++; if (cam.mode === 'you') cam.n--; if (cam.got.length >= total()) cam.end = t + 2.3; tray();
+  };
+  const showSheet = () => {
+    if (!cam.got.length) return; cam.sheet = true; cam.hold = 0; $('cam-p').innerHTML = ''; cam.root.classList.add('done'); const you = cam.mode === 'you', avg = you ? Math.round(cam.got.reduce((a, s) => a + s.s, 0) / cam.got.length) : 0;
+    const e = $('cam-sheet'); e.hidden = false; e.innerHTML = `<div class="shin"><h2>${you ? (avg >= 85 ? 'You have the eye' : avg >= 60 ? 'Good eye' : 'Keep shooting') : 'The best moments'}</h2><p>${you ? `You scored ${avg} out of 100. ${avg >= 85 ? 'Come and assist me.' : 'One more take?'}` : 'Real photos from my shoots. Tap one to see it big.'}</p><div class="cont">${cam.got.map((s, i) => `<button data-cam="big" data-i="${i}" style="--i:${i}"><img src="${s.img}" alt="${esc(s.alt)}">${s.say ? `<b>${s.s}</b>` : ''}</button>`).join('')}</div><div class="row"><button class="b p" data-cam="book">Book your shoot</button><button class="b" data-cam="${you ? 'you' : 'you'}">${you ? 'Shoot again' : 'Now you shoot'}</button>${you ? `<button class="b" data-cam="me">Watch ${esc(cam.name)}</button>` : ''}</div></div>`; e.scrollTop = 0; e.querySelector('.row .b').focus({ preventScroll: true });
+  };
+  const big = i => { const s = cam.got[i], d = document.createElement('button'); d.className = 'bigp'; d.dataset.cam = 'small'; d.setAttribute('aria-label', 'Close photo'); d.innerHTML = `<img src="${s.img}" alt="${esc(s.alt)}">`; cam.root.append(d); d.focus(); };
+  const drawCam = t => {
+    if (!ok(me) || !pics.every(ok)) return; const m = $('cam-m'); if (!cam.root) { if (m && seen(m)) finder(m, t); return; } if (cam.sheet) return; const c = $('cam-c'); if (!c) return;
+    if (cam.end && t > cam.end) { cam.end = 0; showSheet(); return; }
+    if (cam.mode === 'me' && !cam.end) { if (!cam.beep && cam.next - t < .5) { cam.beep = 1; beepSound(); putAway(); } if (t > cam.next) fire(); }
+    if (cam.mode === 'you' && cam.hold && !cam.end && t - cam.hold > 1.7) { putAway(); cam.hold = 0; cam.n++; cam.t0 = t; }
+    finder(c, t);
   };
 
   document.addEventListener('click', e => {
-    const r = e.target.closest('[data-reel]'); if (r) { reel.stop = true; cut(+r.dataset.reel, performance.now() / 1000); return; }
-    const q = e.target.closest('[data-game]')?.dataset.game; if (q === 'start') start(); else if (q === 'shoot' && e.target.id === 'shut') shoot();
+    const r = e.target.closest('[data-reel]'); if (r) { reel.stop = true; cut(+r.dataset.reel, now()); return; }
+    const b = e.target.closest('[data-cam]'); if (!b) return; const q = b.dataset.cam;
+    if (q === 'open') openCam(); else if (q === 'close') closeCam(); else if (q === 'fire') fire(); else if (q === 'me' || q === 'you') { wake(); begin(q); } else if (q === 'sheet') showSheet(); else if (q === 'mute') { cam.mute = !cam.mute; wake(); sound(); }
+    else if (q === 'big') big(+b.dataset.i); else if (q === 'small') b.remove(); else if (q === 'book') { closeCam(); $('book')?.scrollIntoView({ block: 'start' }); }
   });
-  document.addEventListener('pointerdown', e => { if (e.target.id === 'game-c' && g.on) shoot(); });
-  const loop = ms => { drawReel(ms / 1000); drawGame(ms / 1000); requestAnimationFrame(loop); };
+  document.addEventListener('keydown', e => { if (!cam.root) return; if (e.key === 'Escape') { const g = cam.root.querySelector('.bigp'); g ? g.remove() : closeCam(); } if (e.key === 'Tab') { const l = [...cam.root.querySelectorAll('button:not(:disabled)')].filter(b => b.offsetParent), f = l[0], z = l.at(-1); if (e.shiftKey && document.activeElement === f) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); f.focus(); } } });
+  const loop = ms => { drawReel(ms / 1000); drawCam(ms / 1000); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   window.RBPlay = { reelHTML, gameHTML };
 }

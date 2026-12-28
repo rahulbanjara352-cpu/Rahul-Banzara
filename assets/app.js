@@ -116,7 +116,7 @@ function clientHTML(){
   <section class="ws" id="about"><div class="ab"><div class="abt"><h2>I find<br>the frame</h2><p>I’m ${esc(first(p.name))}. I use light, angle and focus so people look at your product first.</p><button class="b pill" data-a="jump" data-v="book">Shoot with me ${ic('right')}</button></div><div class="af" data-af><img src="${ROOT}assets/img/rahul-camera.webp" alt="${esc(p.name)} framing a shot with his camera under pink blossoms" width="960" height="1280" loading="lazy"><img class="sh" src="${ROOT}assets/img/rahul-camera.webp" alt="" width="960" height="1280" loading="lazy"><i class="fb"></i><span class="fh"></span></div></div></section>
   <section class="ws" id="game1">${RBPlay.gameHTML(first(p.name))}</section>
   <section class="ws" id="price"><h2>Prices</h2><div class="pk">${S.types.map(t=>`<div><span>${esc(t.name)}, ${num(t.h)} hours</span><strong>${num(t.price)?inr(t.price):'Ask'}</strong><button class="b" data-a="typejump" data-v="${esc(t.id)}">Pick a date</button></div>`).join('')}</div>${T.length?`<div class="how">${T.map(([a,b])=>`<div><p>${a}</p><b>${b}</b></div>`).join('')}</div>`:''}</section>
-  <section class="ws" id="book"><div class="bk1"><div><h2 style="margin-bottom:14px">Book your shoot</h2><p>Choose the work, pick a free day, and send it on WhatsApp. ${esc(first(p.name))} checks it and replies there. The day is yours once he confirms.</p></div><div class="flow">${flowHTML()}</div></div></section>
+  <section class="ws" id="book"><div class="bk1"><div><h2 style="margin-bottom:14px">Book your shoot</h2><p>Choose the work, pick a free day, and send it on WhatsApp. ${esc(first(p.name))} checks it and replies there. The day is yours once he confirms.</p></div><div class="flow" id="flow">${flowHTML()}</div></div></section>
   <footer class="wf" id="contact"><div><h2>Let’s shoot</h2><div class="ct"><a href="${esc(waLink(p.wa,'Hi '+first(p.name)+', '))}" target="_blank" rel="noopener">WhatsApp +${digits(p.wa)}</a><a href="mailto:${esc(p.email)}">${esc(p.email)}</a>${ig?`<a href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener">Instagram @${ig}</a>`:''}${li?`<a href="https://www.linkedin.com/in/${li}/" target="_blank" rel="noopener">LinkedIn ${esc(p.name)}</a>`:''}${be?`<a href="https://www.behance.net/${be}" target="_blank" rel="noopener">Behance</a>`:''}</div></div></footer></div>`;
 }
 
@@ -469,18 +469,18 @@ const A={
  async backup(){await RB.backup()},restore(){RB.restore()},async logout(){await RB.logout()},
  form(v){pop=null;ui.hero='';ui.form=v;if(ui.modal)closeM();if(v==='web'){ui.mode='client';ui.c=fresh()}else ui.mode='admin';render();topp()},
  hero(v){ui.hero=v;render()},async savehero(){S.hero=ui.hero;ui.hero='';render();await publish('Your picture is changed')},
- tlf(v){ui.tlf=v;render()},jump(v){jump(v)},kindjump(v){ui.c=fresh();ui.c.kind=v;render();jump('book')},typejump(v){const f=ui.c;ui.c={...fresh(),kind:f.kind,f:f.f,type:v};render();jump('book')},
+ tlf(v){ui.tlf=v;render()},jump(v){jump(v)},kindjump(v){ui.c=fresh();ui.c.kind=v;flow();jump('book')},typejump(v){const f=ui.c;ui.c={...fresh(),kind:f.kind,f:f.f,type:v};flow();jump('book')},
  async install(){try{const s=await desk.install.request();if(s==='installed'){inst='installed';toast('Installing. Look for RB Photography in your apps.',7000)}else if(s!=='cancelled')toast('It could not be installed here. Use the browser menu, then Install app.',7000)}catch(e){toast('It could not be installed here. Use the browser menu, then Install app.',7000)}render()},
  async openapp(){try{await desk.install.open()}catch(e){toast('Open RB Photography from your apps.')}},
- ckind(v){ui.c.kind=v;render()},ctype(v){Object.assign(ui.c,{type:v,date:null,time:null,urgent:false,ask:null});render()},
- cnext(){const c=ui.c;if(c.step===1){if(!c.kind){$('cerr').hidden=false;return}c.step=2;const h=typeOf(c.type).h;if(!c.date)for(let i=0;i<=num(S.window);i++){const k=addDays(today(),i);if(starts(k,h).length){const d=parse(k);c.m=[d.getFullYear(),d.getMonth()];break}}}else c.step=3;render();jump('book',false)},
- cback(){ui.c.step--;render();jump('book',false)},cgo(v){ui.c.step=+v;render();jump('book',false)},cm(v){ui.c.m=shiftM(ui.c.m,v);render()},
- cdate(v){const c=ui.c,h=typeOf(c.type).h;c.time=null;c.urgent=false;if(starts(v,h).length){c.date=v;c.ask=null;const d=parse(v);c.m=[d.getFullYear(),d.getMonth()]}else{c.ask=v;c.date=null}render();$('cslots')?.scrollIntoView({behavior:'smooth',block:'nearest'})},
- curgent(v){Object.assign(ui.c,{urgent:true,date:v,time:null,ask:null});render();$('cslots')?.scrollIntoView({behavior:'smooth',block:'nearest'})},
- ctime(v){ui.c.time=+v;render()},cmore(){ui.c.more=true;render();$('c-email')?.focus()},
- csend(v,el,e){const f=ui.c.f;if(!(f.name||'').trim()||!hasPh(f.phone)){e.preventDefault();$('cerr').hidden=false;$((f.name||'').trim()?'c-phone':'c-name').focus();return}const done=()=>{ui.c.step=4;render();jump('book',false)};if(RB.book)RB.book(requestDoc()).then(()=>{ui.c.sent=true;done()},done);else setTimeout(done,400)},
+ ckind(v){ui.c.kind=v;flow()},ctype(v){Object.assign(ui.c,{type:v,date:null,time:null,urgent:false,ask:null});flow()},
+ cnext(){const c=ui.c;if(c.step===1){if(!c.kind){$('cerr').hidden=false;return}c.step=2;const h=typeOf(c.type).h;if(!c.date)for(let i=0;i<=num(S.window);i++){const k=addDays(today(),i);if(starts(k,h).length){const d=parse(k);c.m=[d.getFullYear(),d.getMonth()];break}}}else c.step=3;flow();jump('flow',false)},
+ cback(){ui.c.step--;flow();jump('flow',false)},cgo(v){ui.c.step=+v;flow();jump('flow',false)},cm(v){ui.c.m=shiftM(ui.c.m,v);flow()},
+ cdate(v){const c=ui.c,h=typeOf(c.type).h;c.time=null;c.urgent=false;if(starts(v,h).length){c.date=v;c.ask=null;const d=parse(v);c.m=[d.getFullYear(),d.getMonth()]}else{c.ask=v;c.date=null}flow();$('cslots')?.scrollIntoView({behavior:'smooth',block:'nearest'})},
+ curgent(v){Object.assign(ui.c,{urgent:true,date:v,time:null,ask:null});flow();$('cslots')?.scrollIntoView({behavior:'smooth',block:'nearest'})},
+ ctime(v){ui.c.time=+v;flow()},cmore(){ui.c.more=true;flow();$('c-email')?.focus()},
+ csend(v,el,e){const f=ui.c.f;if(!(f.name||'').trim()||!hasPh(f.phone)){e.preventDefault();$('cerr').hidden=false;$((f.name||'').trim()?'c-phone':'c-name').focus();return}const done=()=>{ui.c.step=4;flow();jump('flow',false)};if(RB.book)RB.book(requestDoc()).then(()=>{ui.c.sent=true;done()},done);else setTimeout(done,400)},
  async ccopy(){try{await navigator.clipboard.writeText(requestText());toast('Message copied')}catch(e){toast('Copying is blocked here. Use Open WhatsApp again.')}},
- cnew(){ui.c={...fresh(),f:ui.c.f};render()},
+ cnew(){ui.c={...fresh(),f:ui.c.f};flow()},
  studio(){A.form(ui.form==='app'?'app':'')},public(){A.form('web')},
  view(v){go(v)},shoot(v){go('shoot',v)},inv(v){ui.inv=v;if(ui.view!=='invoices')go('invoices');else render()},
  pop(v){pop=pop===v?null:v;render()},theme(){const r=document.documentElement;r.dataset.rb=r.dataset.rb==='light'?'dark':'light';try{localStorage.setItem('rb-look',r.dataset.rb)}catch(e){}},
@@ -555,13 +555,19 @@ addEventListener('resize',()=>frame());
 // About photo: the focus follows the mouse or finger, and goes back to its own focus pull on leaving
 const focusAt=e=>{const f=e.target.closest?.('[data-af]');document.querySelectorAll('[data-af].on').forEach(x=>x!==f&&x.classList.remove('on'));if(!f)return;const r=f.getBoundingClientRect();f.classList.add('on');f.style.setProperty('--fx',(e.clientX-r.left)/r.width*100+'%');f.style.setProperty('--fy',(e.clientY-r.top)/r.height*100+'%')};
 document.addEventListener('pointermove',focusAt,{passive:true});document.addEventListener('pointerdown',focusAt,{passive:true});
+// Booking form: redraw only its box, so the page never moves while a client is choosing
+function flow(){
+  const b=$('flow');if(!b)return render();const id=document.activeElement?.id;b.innerHTML=flowHTML();if(id&&b.querySelector('#'+CSS.escape(id)))$(id).focus({preventScroll:true});
+}
 let lastV='';
 function render(){
+  const sy=$('scr').scrollTop;
   const f=document.activeElement,id=f&&$('app').contains(f)?f.id:'',keep={},vk=ui.mode+ui.view+ui.id;let ps;try{ps=f?.selectionStart}catch(e){}
   if(vk===lastV)['snote','tline','shot','gs'].forEach(i=>{if($(i))keep[i]=$(i).value});lastV=vk;const bx=$('app').querySelector('.board')?.scrollLeft||0;
-  frame();$('app').innerHTML=ui.mode==='admin'&&owner?studioHTML():clientHTML();
+  frame();$('app').style.minHeight=$('app').offsetHeight+'px';$('app').innerHTML=ui.mode==='admin'&&owner?studioHTML():clientHTML();
   for(const i in keep)if($(i))$(i).value=keep[i];if($('app').querySelector('.board'))$('app').querySelector('.board').scrollLeft=bx;
   if(id&&$(id)){$(id).focus({preventScroll:true});try{$(id).setSelectionRange(ps,ps)}catch(e){}}
+  $('app').offsetHeight;$('app').style.minHeight='';if($('scr').scrollTop!==sy)$('scr').scrollTop=sy;
 }
 let lastFocus=null;
 function renderModal(){const m=ui.modal,old=$('modal').querySelector('.dr'),k=JSON.stringify(m),sm=old?.dataset.k===k,top=sm?old.scrollTop:0,id=document.activeElement?.id,op=sm&&!!old.querySelector('details[open]');if(!old&&m)lastFocus=document.activeElement;$('modal').innerHTML=m?M[m.n].html(m.id):'';const n=$('modal').querySelector('.dr');$('scr').style.overflow=n?'hidden':'';if(!n){if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});return}n.dataset.k=k;if(op&&n.querySelector('details'))n.querySelector('details').open=true;n.scrollTop=top;if(sm)id&&$(id)?.focus({preventScroll:true});else n.querySelector('header button').focus({preventScroll:true});M[m.n].after?.(m.id)}
