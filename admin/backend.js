@@ -99,7 +99,7 @@
     gate(startApp);
   } else {
     /* ---------- online: Firebase login and Firestore ---------- */
-    const app = FB.initializeApp(C), auth = FB.initializeAuth(app, { persistence: FB.browserLocalPersistence });
+    const app = FB.initializeApp(C), auth = FB.initializeAuth(app, { persistence: FB.browserLocalPersistence, popupRedirectResolver: FB.browserPopupRedirectResolver });
     const fs = FB.initializeFirestore(app, { localCache: FB.persistentLocalCache({ tabManager: FB.persistentMultipleTabManager() }) });
     const ref = p => FB.doc(fs, ...p.split('/')), msg = t => { $('l-msg').textContent = t; };
     // Offline changes are kept on the device and sent when internet is back
@@ -173,8 +173,21 @@
     }));
     google.onclick = async () => {
       google.disabled = true; gm('');
-      try { await FB.signInWithPopup(auth, new FB.GoogleAuthProvider(), FB.browserPopupRedirectResolver); }
+      try { await FB.signInWithPopup(auth, new FB.GoogleAuthProvider()); }
       catch (e) { gm({ 'auth/popup-closed-by-user': 'The Google window was closed.', 'auth/cancelled-popup-request': '', 'auth/popup-blocked': 'Allow pop-ups for this page, then try again.', 'auth/unauthorized-domain': 'Add this website address in Firebase > Authentication > Settings > Authorized domains.', 'auth/network-request-failed': 'No internet connection.' }[e.code] ?? 'Could not log in (' + (e.code || e.message) + ').'); google.disabled = false; }
+    };
+    // Email and password: no pop-up, so it also works inside the iPhone app
+    const bad = { 'auth/too-many-requests': 'Too many tries. Wait a few minutes.', 'auth/network-request-failed': 'No internet connection.', 'auth/invalid-email': 'Check the email address.' };
+    $('l-form').onsubmit = async e => {
+      e.preventDefault(); $('l-in').disabled = true; gm('Logging in…');
+      try { await FB.signInWithEmailAndPassword(auth, $('l-email').value.trim(), $('l-word').value); $('l-word').value = ''; }
+      catch (x) { gm(bad[x.code] || 'Wrong email or password. If you have not made a password yet, tap Make or reset password.'); }
+      $('l-in').disabled = false;
+    };
+    $('l-reset').onclick = async () => {
+      const m = $('l-email').value.trim(); if (!m) { gm('Type your email first.'); $('l-email').focus(); return; }
+      try { await FB.sendPasswordResetEmail(auth, m); gm('Check your email, also in Spam, for a link to choose a password. No email? Log in once with Google on your computer, then try again.'); }
+      catch (x) { gm(x.code === 'auth/user-not-found' ? 'Log in once with Google on your computer first, then try again.' : bad[x.code] || 'Could not send the email (' + x.code + ').'); }
     };
   }
 }

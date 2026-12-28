@@ -34,6 +34,12 @@
   <h1>RB Studio</h1>
   <p id="g-msg" role="alert"></p>
   <button class="b p" id="l-google" type="button">Continue with Google</button>
+  <form id="l-form">
+    <label class="f">Email<input id="l-email" type="email" autocomplete="username" required></label>
+    <label class="f">Password<input id="l-word" type="password" autocomplete="current-password" required></label>
+    <button class="b" id="l-in">Log in with password</button>
+    <button class="b t" type="button" id="l-reset">Make or reset password</button>
+  </form>
 </div>
 <input type="file" id="restore" accept=".json" hidden>
 <script src="../config.js"></script>

@@ -3,3 +3,4 @@
 .door h1{font-size:30px;margin-bottom:8px}
 .door p{margin:0;min-height:1.4em;color:#ffd9c9;text-align:center}
 .door>.b{min-height:50px}
+#l-form{display:grid;gap:14px;width:min(340px,100%);margin-top:10px;padding-top:22px;border-top:1px solid rgba(255,220,200,.2)}#l-form .b{min-height:50px}
