@@ -14,7 +14,7 @@ Links, after GitHub Pages is on:
 - Website: https://rahulbanjara352-cpu.github.io/Rahul-Banzara/
 - Admin: https://rahulbanjara352-cpu.github.io/Rahul-Banzara/admin/
 
-**Do [SETUP.md](SETUP.md) once.** Until then the website sends bookings on WhatsApp only, and the admin has no login and saves only in the browser you open it in.
+**Do [SETUP.md](SETUP.md) once.** Until then the website sends bookings on WhatsApp only, and the admin opens with your owner code and saves only in the browser you open it in.
 
 ## How it works
 
@@ -27,6 +27,6 @@ Links, after GitHub Pages is on:
 - Prices, hours, links, packages: in the admin, **Settings** and **Calendar**
 - Photos: replace the files in `assets/img/`, keeping the same names
 - Design: `assets/style.css`
-- Working: `assets/app.js` (all screens), `admin/backend.js` (login and database), `assets/site.js` (website booking)
+- Working: `assets/app.js` (all screens), `admin/backend.js` (login and database), `assets/site.js` (website booking), `assets/play.js` (motion and game)
 
 This repository is public. Never upload backup files or client details here.

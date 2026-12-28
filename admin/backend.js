@@ -77,7 +77,22 @@
     readAll = async () => load();
     writeAll = async (d, s) => { store(d); if (s) localStorage.setItem(SITE, JSON.stringify(s)); };
     addEventListener('storage', e => { if (e.key === KEY) fire(); });
-    startApp();
+    const LOCK = window.RB_LOCK || '', opened = () => { try { return localStorage.getItem('rb-owner') === LOCK; } catch (e) { return false; } };
+    if (!LOCK || opened()) startApp();
+    else {
+      const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+      $('l-e').hidden = $('l-forgot').hidden = true; $('l-email').required = false; $('l-pl').textContent = 'Owner code'; $('l-go').textContent = 'Unlock';
+      $('l-msg').textContent = 'This page is private.'; $('login').hidden = false;
+      $('login').onsubmit = async e => {
+        e.preventDefault(); $('l-go').disabled = true;
+        try {
+          const [salt, want] = LOCK.split(':'), k = await crypto.subtle.importKey('raw', new TextEncoder().encode($('l-pass').value.trim().toLowerCase()), 'PBKDF2', false, ['deriveBits']);
+          const got = hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 400000, salt: Uint8Array.from(salt.match(/../g), x => parseInt(x, 16)) }, k, 256));
+          if (got === want) { localStorage.setItem('rb-owner', LOCK); $('l-pass').value = ''; startApp(); } else $('l-msg').textContent = 'Wrong code.';
+        } catch (x) { console.error(x); $('l-msg').textContent = 'Could not unlock here. Open the admin link in Chrome.'; }
+        $('l-go').disabled = false;
+      };
+    }
   } else {
     /* ---------- online: Firebase login and Firestore ---------- */
     const app = FB.initializeApp(C), auth = FB.initializeAuth(app, { persistence: FB.browserLocalPersistence });

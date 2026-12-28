@@ -7,3 +7,7 @@ window.RB_CONFIG = {
   projectId: "",
   appId: ""
 };
+
+// Lock on the admin until Firebase is connected. This is a scrambled check, not the code itself.
+// After Firebase is connected, your email and password are used instead.
+window.RB_LOCK = "a001c443ff8c8b295404b639fbbc0054:e2e68f7c40c791d6814d76453df6bd62a51869ea240baa2795afad17ab1a64c6";
