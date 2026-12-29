@@ -1,7 +1,7 @@
 {
   "hosting": {
     "public": ".",
-    "ignore": ["firebase.json", ".firebaserc", "**/.*", "**/.*/**", "**/node_modules/**", "backend/**", "*.md"],
+    "ignore": ["firebase.json", ".firebaserc", "**/.*", "**/.*/**", "**/node_modules/**", "backend/**", "films/**", "*.md"],
     "headers": [{ "source": "**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }] }]
   }
 }

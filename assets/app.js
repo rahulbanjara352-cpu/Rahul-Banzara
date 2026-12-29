@@ -55,9 +55,11 @@ const shut=()=>{if(LAYS.length){LAYS.pop()();history.back()}};
 addEventListener('popstate',e=>{while(LAYS.length>(e.state?.lay||0))LAYS.pop()()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&LAYS.length)shut()});
 if(history.state?.lay)history.replaceState(null,'');
+// Films play from small copies in the films folder on GitHub. If a copy is missing, the film plays from Google Drive.
+const COPY='https://rahulbanjara352-cpu.github.io/Rahul-Banzara/films/';
 function openBig(v,list=[v]){ // one photo, or one film from Google Drive, with arrows to the next one
   const d=document.createElement('div');let i=list.indexOf(v);d.className='bigv wb';d.innerHTML='<div class="bx"></div>'+(list.length>1?'<button class="ar l" data-n="-1" aria-label="Previous">‹</button><button class="ar r" data-n="1" aria-label="Next">›</button>':'')+'<button class="cx" aria-label="Close">✕</button>';
-  const show=()=>{const x=list[i],f=FILMS[+x.slice(1)],w=WORK[+x.slice(1)];d.querySelector('.bx').innerHTML=x[0]==='f'?`<div class="bf ${f[3]?'w':''}"><iframe src="https://drive.google.com/file/d/${f[0]}/preview" title="${f[2]}" allow="autoplay; fullscreen" allowfullscreen></iframe></div>`:`<img src="${IMG(w[0])}" alt="${w[1]}">`},go=n=>{i=(i+n+list.length)%list.length;show()};
+  const show=()=>{const x=list[i],f=FILMS[+x.slice(1)],w=WORK[+x.slice(1)];d.querySelector('.bx').innerHTML=x[0]==='f'?`<div class="bf ${f[3]?'w':''}"><video src="${COPY+f[1]}.mp4" poster="${IMG(f[1])}" controls autoplay playsinline title="${f[2]}"></video></div>`:`<img src="${IMG(w[0])}" alt="${w[1]}">`;const m=d.querySelector('video');if(m)m.onerror=()=>{if(m.isConnected)m.parentElement.innerHTML=`<iframe src="https://drive.google.com/file/d/${f[0]}/preview" title="${f[2]}" allow="autoplay; fullscreen" allowfullscreen></iframe>`}},go=n=>{i=(i+n+list.length)%list.length;show()};
   show();d.onclick=e=>{const n=e.target.closest('[data-n]');if(n)go(+n.dataset.n);else if(!e.target.closest('.bx>*'))shut()};d.onkeydown=e=>{if(list.length>1&&/^Arrow(Left|Right)$/.test(e.key))go(e.key==='ArrowLeft'?-1:1)};layer(d,'My work','.cx');
 }
 function openCat(i){ // one category, full screen
