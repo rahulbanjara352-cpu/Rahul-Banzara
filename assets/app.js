@@ -35,7 +35,7 @@ const LOGO=ROOT+'assets/img/logo.webp';
 const logoImg=new Image();logoImg.src=LOGO;
 const logo=()=>`<div class="logo"><img src="${LOGO}" alt=""><span>${esc(S.p.brand)}</span></div>`;
 const ME={photo:ROOT+'assets/img/rahul-photo.webp',
-art:ROOT+'assets/img/rahul-illustration.webp'};
+drawing:ROOT+'assets/img/rahul-illustration.webp'};
 const figure=(o='')=>`<img class="fig" src="${ME[ui.hero||S.hero]||ME.photo}" alt="${esc(o)}" width="1000" height="1625">`;
 // Photos in "My work": file name in assets/img, then what it shows
 const WORK=[['p-necklace','Kundan necklace with emerald drops'],['p-perfume-duo','Two perfume bottles on colour paper'],['p-earrings','Model wearing gold and amethyst earrings'],['p-rose','Rose lotion with flying petals'],['p-valley','Perfume bottle in blue fabric'],['p-ring','Model showing a statement ring'],['p-mocktail','Layered drink with mint'],['p-serum','Face serum with water drops'],['p-ethnic','Model in ethnic wear with a sequin bag'],['p-conditioner','Hair conditioner on black glass'],['p-lipbalm','Lip balm on pink circles'],['p-vitaminc','Floating lotion bottles']];
@@ -114,7 +114,7 @@ function flowHTML(){
   }else h+=`<h3>${c.sent?'Your request is sent':'Now press send in WhatsApp'}</h3><p class="mute">${c.sent?esc(nm)+' has your request. Press send in WhatsApp too, so he can reply to you there.':esc(nm)+' checks your request and replies there.'} The date is yours once he confirms it.</p><div class="fact"><div><span class="mute sm">Shoot</span><b>${esc(c.kind)}</b>${esc(t.name)}</div><div><span class="mute sm">When</span><b>${day(c.date)}</b>${t12(c.time)} – ${t12(Math.min(1440,c.time+t.h*60))}</div></div><div class="row"><a class="b p" target="_blank" rel="noopener" href="${esc(waLink(p.wa,requestText()))}">Open WhatsApp again</a><button class="b" data-a="ccopy">Copy message</button><button class="b t" data-a="cnew">Book another shoot</button></div><p class="mute sm">WhatsApp not opening? Send the copied message to +${digits(p.wa)}.</p>`;
   return h;
 }
-const heroPick=()=>{const c=ui.hero||S.hero||'photo';return `<div class="hp"><span>Your picture</span>${[['photo','Photo'],['art','Illustration']].map(([k,n])=>`<button class="${c===k?'on':''}" data-a="hero" data-v="${k}" aria-pressed="${c===k}"><img src="${ME[k]}" alt="">${n}</button>`).join('')}${c!==(S.hero||'photo')?'<button class="sv1" data-a="savehero">Use this</button>':''}</div>`};
+const heroPick=()=>{const now=ME[S.hero]?S.hero:'photo',c=ui.hero||now;return `<div class="hp"><span>Your picture</span>${[['photo','Photo'],['drawing','Illustration']].map(([k,n])=>`<button class="${c===k?'on':''}" data-a="hero" data-v="${k}" aria-pressed="${c===k}"><img src="${ME[k]}" alt="">${n}</button>`).join('')}${c!==now?'<button class="sv1" data-a="savehero">Use this</button>':''}</div>`};
 function clientHTML(){
   const p=S.p,ig=handle(p.instagram),be=handle(p.behance),li=liIn(p.linkedin),w=esc(p.name).split(' '),h=Math.min(...S.types.map(t=>num(t.h)),24);let nx='';if(!S.paused)for(let i=0;i<=num(S.window)&&!nx;i++){const k=addDays(today(),i);if(starts(k,h).length)nx=k}
   const T=[['Extra hour',num(p.ot)?inr(p.ot):''],['Advance to confirm',num(p.advance)?num(p.advance)+'%':''],['Cancel or reschedule',esc(p.cancel)],['Outstation travel',esc(p.travel)]].filter(x=>x[1]),nav=(k,n,c='')=>`<button class="${c}" data-a="jump" data-v="${k}">${n}</button>`;
