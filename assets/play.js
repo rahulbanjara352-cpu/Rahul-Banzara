@@ -5,28 +5,17 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, lerp = (a, b, k) => a + (b - a) * k, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const rnd = i => { const x = sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }; // same number every time
-  const pics = ['perfume', 'drinks', 'jewellery', 'gold'].map(n => { const i = new Image(); i.src = `${ROOT}assets/img/work-${n}.webp`; return i; });
+  // Photos used by the reel and the camera. They load after the page itself.
+  const NAMES = ['p-rose', 'p-serum', 'p-mocktail', 'p-ring', 'p-necklace', 'p-perfume-duo', 'p-vitaminc', 'p-valley', 'p-conditioner', 'p-facewash', 'p-ethnic', 'p-earrings', 'f-eyewear', 'f-candle', 'f-coffee', 'f-affogato'];
+  const pics = NAMES.map(() => new Image()), loadPics = () => pics.forEach((p, i) => { p.src = `${ROOT}assets/img/${NAMES[i]}.webp`; });
+  document.readyState === 'complete' ? loadPics() : addEventListener('load', loadPics);
+  const pic = n => pics[NAMES.indexOf(n)];
   const ok = i => i.complete && i.naturalWidth;
 
   /* ---------- the reel: one moving scene for each type of shoot ---------- */
   const glow = (x, W, H, px, py, r, stops) => { const g = x.createRadialGradient(W * px, H * py, 0, W * px, H * py, Math.max(W, H) * r); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); x.fillStyle = g; x.fillRect(0, 0, W, H); };
   const at = (W, H) => W > H ? [W * .77, H * .48, H] : [W * .5, H * .36, W * .82]; // centre and size of the drawing: right on wide, top on phones
   const SCENES = {
-    ad(x, W, H, t) { // a bottle on set while the key light sweeps across it
-      const [cx, cy, u] = at(W, H), s = sin(t * 1.1), lx = cx + s * u * .5;
-      glow(x, W, H, lx / W, .4, .62, ['#ffb05c', '#f2602f', '#8a2a18', '#2a0f12']);
-      const top = cy - u * .3, bw = u * .3, bh = u * .5, floor = top + u * .12 + bh;
-      x.fillStyle = 'rgba(20,6,8,.55)'; x.fillRect(0, floor, W, H - floor);
-      const bottle = () => {
-        const g = x.createLinearGradient(cx - bw / 2, 0, cx + bw / 2, 0), k = cl(.5 + s * .42, .06, .94);
-        g.addColorStop(0, '#2b0d0c'); g.addColorStop(cl(k - .22), '#7a2613'); g.addColorStop(k, '#ffd9a8'); g.addColorStop(cl(k + .1), '#d9562a'); g.addColorStop(1, '#2b0d0c');
-        x.fillStyle = g; x.beginPath(); x.moveTo(cx - bw * .5, top + u * .16); x.quadraticCurveTo(cx - bw * .5, top + u * .11, cx - bw * .3, top + u * .11); x.lineTo(cx + bw * .3, top + u * .11); x.quadraticCurveTo(cx + bw * .5, top + u * .11, cx + bw * .5, top + u * .16); x.lineTo(cx + bw * .4, floor); x.lineTo(cx - bw * .4, floor); x.closePath(); x.fill();
-        x.fillStyle = '#16080a'; x.fillRect(cx - bw * .17, top - u * .04, bw * .34, u * .14);
-        x.fillStyle = 'rgba(255,236,225,.75)'; x.fillRect(cx - bw * .17 + bw * .34 * cl(.5 + s * .4), top - u * .04, bw * .035, u * .14);
-        x.fillStyle = 'rgba(255,236,225,.9)'; x.fillRect(cx - bw * .2, top + u * .33, bw * .4, u * .008); x.fillRect(cx - bw * .12, top + u * .36, bw * .24, u * .005);
-      };
-      bottle(); x.save(); x.globalAlpha = .2; x.translate(0, floor * 2); x.scale(1, -1); bottle(); x.restore();
-    },
     music(x, W, H, t) { // bars around a speaker, beating
       const [cx, cy, u] = at(W, H), beat = Math.pow(1 - (t * 2 % 1), 3);
       glow(x, W, H, cx / W, cy / H, .6, ['#7d2415', '#3a1214', '#14090c']);
@@ -43,35 +32,6 @@
       x.fillStyle = g; x.beginPath(); x.moveTo(px, py); x.lineTo(-W * .1, H * .22 + sw); x.lineTo(-W * .1, H * 1.25 + sw); x.closePath(); x.fill();
       for (let i = 0; i < 90; i++) { const k = (rnd(i) + t * .035 * (.4 + rnd(i + 9))) % 1, d = 1 - k, y = lerp(py, H * (.22 + rnd(i + 40) * 1), d) + sin(t + i) * H * .015; x.fillStyle = `rgba(255,236,215,${.15 + rnd(i + 70) * .6})`; x.beginPath(); x.arc(W * k, y, Math.max(W, H) * (.0008 + rnd(i + 3) * .0022), 0, TAU); x.fill(); }
       const b = H * lerp(0, .09, cl((t % 100) * 1.4)); x.fillStyle = '#000'; x.fillRect(0, 0, W, b); x.fillRect(0, H - b, W, b);
-    },
-    product(x, W, H, t) { // a box turning on a plinth
-      const [cx, cy, u] = at(W, H); glow(x, W, H, cx / W, .3, .65, ['#ffe0c4', '#ffab66', '#e2592c', '#5a1a16']);
-      const s = u * .19, a = t * .8, py = cy + u * .24;
-      x.fillStyle = '#4c1614'; x.beginPath(); x.ellipse(cx, py + u * .1, u * .36, u * .085, 0, 0, TAU); x.fill(); x.fillRect(cx - u * .36, py, u * .72, u * .1);
-      x.fillStyle = '#ffd3ad'; x.beginPath(); x.ellipse(cx, py, u * .36, u * .085, 0, 0, TAU); x.fill();
-      x.fillStyle = 'rgba(60,15,10,.35)'; x.beginPath(); x.ellipse(cx, py, s * 1.5, s * .36, 0, 0, TAU); x.fill();
-      const P = (i, y) => [cx + cos(a + i * TAU / 4) * s * 1.35, y + sin(a + i * TAU / 4) * s * .33], h = s * 2.1, lift = u * .045 + sin(t * 1.6) * u * .015;
-      for (let i = 0; i < 4; i++) { const m = a + (i + .5) * TAU / 4; if (sin(m) <= 0) continue; const p = P(i, py - lift), q = P(i + 1, py - lift), l = cl(.5 + cos(m) * .5); x.fillStyle = `rgb(${lerp(70, 244, l)},${lerp(20, 104, l)},${lerp(22, 63, l)})`; x.beginPath(); x.moveTo(...p); x.lineTo(...q); x.lineTo(q[0], q[1] - h); x.lineTo(p[0], p[1] - h); x.closePath(); x.fill();
-        x.fillStyle = 'rgba(255,240,228,.85)'; const e = (k, v) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k) - h * v]; x.beginPath(); x.moveTo(...e(.22, .62)); x.lineTo(...e(.78, .62)); x.lineTo(...e(.78, .56)); x.lineTo(...e(.22, .56)); x.closePath(); x.fill(); }
-      x.fillStyle = '#ffc48f'; x.beginPath(); for (let i = 0; i < 4; i++) { const p = P(i, py - lift - h); i ? x.lineTo(...p) : x.moveTo(...p); } x.closePath(); x.fill();
-    },
-    fashion(x, W, H, t) { // silk moving in the wind
-      glow(x, W, H, .8, .1, .9, ['#8a2f1d', '#3c1315', '#14090c']);
-      const n = 64, wide = W > H; x.lineWidth = Math.max(1, H * .0075);
-      for (let i = 0; i < n; i++) { const k = i / n, sh = .5 + .5 * sin(k * 15 + sin(t * .7) * 2 + t * .9); x.strokeStyle = `rgba(${lerp(120, 255, sh)},${lerp(32, 176, sh * sh)},${lerp(26, 118, sh * sh)},.92)`; x.beginPath();
-        for (let j = 0; j <= 40; j++) { const v = j / 40, w = sin(v * 4.2 + t * 1.2 + k * 2.4) * .075 + sin(v * 8 - t * .9 + k * 5) * .028, px = wide ? W * (.4 + .56 * k + w * (1 + k) - v * .1) : W * (.04 + .92 * k + w), py = H * (v * 1.06 - .03); j ? x.lineTo(px, py) : x.moveTo(px, py); }
-        x.stroke(); }
-    },
-    reels(x, W, H, t) { // vertical videos rolling past, with your own work in them
-      x.fillStyle = '#1c0b0e'; x.fillRect(0, 0, W, H); const wide = W > H, cw = wide ? W * .165 : W * .3, ch = cw * 1.7, gap = cw * .1, x0 = wide ? W * .45 : W * .01;
-      x.save(); x.translate(W * .7, H / 2); x.rotate(-.1); x.translate(-W * .7, -H / 2);
-      for (let c = 0; c < 3; c++) for (let r = -1; r < Math.ceil(H / ch) + 2; r++) {
-        const L = ch + gap, off = t * H * (.07 + c * .025) * (c % 2 ? 1 : -1), base = Math.floor(off / L), y = r * L + (off - base * L) - gap, px = x0 + c * (cw + gap), im = pics[(((r - base) + c * 2) % 4 + 4) % 4];
-        x.save(); x.beginPath(); x.roundRect(px, y, cw, ch, cw * .09); x.clip();
-        if (ok(im)) { const sw = im.naturalHeight / 1.7, fx = [.5, .5, .5, .52][pics.indexOf(im)]; x.drawImage(im, cl(im.naturalWidth * fx - sw / 2, 0, im.naturalWidth - sw), 0, sw, im.naturalHeight, px, y, cw, ch); } else { x.fillStyle = '#b43518'; x.fillRect(px, y, cw, ch); }
-        const k = (t * .3 + rnd(r * 3 + c)) % 1; x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(px + cw * .08, y + ch * .95, cw * .84, ch * .008); x.fillStyle = '#fff'; x.fillRect(px + cw * .08, y + ch * .95, cw * .84 * k, ch * .008); x.restore();
-      }
-      x.restore();
     },
     event(x, W, H, t) { // party lights out of focus, with paper falling
       x.fillStyle = '#1d0a0d'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
@@ -93,6 +53,16 @@
       x.restore(); x.strokeStyle = '#1a0b0d'; x.lineWidth = u * .05; x.beginPath(); x.arc(cx, cy, R + u * .02, 0, TAU); x.stroke(); x.strokeStyle = 'rgba(255,190,160,.55)'; x.lineWidth = u * .004; x.beginPath(); x.arc(cx, cy, R + u * .046, 0, TAU); x.stroke();
     }
   };
+  // Real photos as a moving film: three tall frames sliding on wide screens, one slow push on phones
+  const film = (...names) => (x, W, H, t) => {
+    const l = names.map(pic); if (!l.every(ok)) { glow(x, W, H, .7, .4, .7, ['#7d2415', '#3a1214', '#14090c']); return; }
+    const put = (im, px, py, w, h, z, dy) => { const a = w / h, iw = im.naturalWidth, ih = im.naturalHeight, bw = Math.min(iw, ih * a), bh = bw / a, sw = bw / z, sh = bh / z; x.drawImage(im, (iw - sw) / 2, cl((ih - sh) / 2 + dy * (ih - sh) / 2, 0, ih - sh), sw, sh, px, py, w, h); };
+    if (W <= H) { const n = Math.floor(t / 1.4) % 3, q = (t / 1.4) % 1; put(l[n], 0, 0, W, H, 1.04 + q * .07, n % 2 ? .4 - q * .8 : q * .8 - .4); if (q < .12) { x.fillStyle = `rgba(255,240,225,${(.12 - q) * 4})`; x.fillRect(0, 0, W, H); } return; }
+    x.fillStyle = '#14090c'; x.fillRect(0, 0, W, H); const w = W * .235, g = W * .012, x0 = W * .29, sl = H * .1;
+    l.forEach((im, i) => { const k = 1 - Math.pow(1 - cl((t - i * .12) / .8), 4), px = x0 + i * (w + g), off = (1 - k) * H * (i % 2 ? -1.1 : 1.1); x.save(); x.beginPath(); x.moveTo(px + sl, off); x.lineTo(px + w + sl, off); x.lineTo(px + w - sl, H + off); x.lineTo(px - sl, H + off); x.closePath(); x.clip(); put(im, px - sl, off, w + sl * 2, H, 1.05 + t * .018, (i % 2 ? 1 : -1) * (.9 - t * .36));
+      const s = px - sl - w + ((t * .42 + i * .16) % 1.6) * w * 3, lg = x.createLinearGradient(s, 0, s + w * .8, H * .25); lg.addColorStop(0, 'rgba(255,240,220,0)'); lg.addColorStop(.5, 'rgba(255,240,220,.2)'); lg.addColorStop(1, 'rgba(255,240,220,0)'); x.fillStyle = lg; x.fillRect(px - sl, off, w + sl * 2, H); x.restore(); });
+  };
+  Object.assign(SCENES, { ad: film('p-rose', 'p-serum', 'p-vitaminc'), product: film('p-perfume-duo', 'p-necklace', 'p-conditioner'), fashion: film('p-ethnic', 'p-earrings', 'f-eyewear'), reels: film('f-candle', 'f-coffee', 'f-affogato') });
   const sceneOf = k => SCENES[[[/music|song/i, 'music'], [/short|film(?!.*ad)/i, 'film'], [/product|food/i, 'product'], [/fashion|model|cloth/i, 'fashion'], [/reel|social/i, 'reels'], [/event|wedding|party/i, 'event'], [/corporate|company|business/i, 'corporate']].find(([r]) => !/^ad\b/i.test(k) && r.test(k))?.[1] || (/^ad\b|advert|commercial/i.test(k) ? 'ad' : 'lens')];
 
   const HOLD = 4.2, reel = { kinds: [], i: 0, old: -1, t0: 0, tOld: 0, stop: false };
@@ -111,7 +81,7 @@
   const seen = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; };
   const drawReel = now => {
     const c = $('reel-c'); if (!c || !seen(c) || !reel.kinds.length) return; if (!reel.t0) reel.t0 = now;
-    let t = now - reel.t0; if (!calm.matches && !reel.stop && t > HOLD && reel.kinds.length > 1) { cut((reel.i + 1) % reel.kinds.length, now); t = 0; }
+    let t = Math.max(0, now - reel.t0); if (!calm.matches && !reel.stop && t > HOLD && reel.kinds.length > 1) { cut((reel.i + 1) % reel.kinds.length, now); t = 0; }
     const x = fit(c), W = c.width, H = c.height, k = calm.matches ? 1 : cl(t / .7), go = (i, s) => { x.save(); sceneOf(reel.kinds[i])(x, W, H, calm.matches ? 2 : s); x.restore(); };
     if (k < 1 && reel.old >= 0 && reel.kinds[reel.old]) { // the next scene opens like a lens
       go(reel.old, now - reel.tOld); const [cx, cy] = at(W, H), r = Math.hypot(W, H) * (1 - Math.pow(1 - k, 3)), a0 = k * 1.4;
@@ -122,9 +92,10 @@
 
   /* ---------- the camera: Rahul clicks and his best product photos come out, or the visitor shoots ---------- */
   const me = new Image(); me.src = ROOT + 'assets/img/rahul-camera.webp';
-  // photo, centre of the product, height of the crop (prints are 4:5), what it is
-  const BEST = [[0, 338, 260, 520, 'Perfume bottle held in warm light'], [1, 340, 235, 450, 'Layered drink in a glass'], [2, 335, 165, 250, 'Diamond ring on red'], [3, 225, 190, 380, 'Gold necklace on a stand'], [0, 340, 262, 320, 'Perfume label up close'], [1, 345, 205, 280, 'Colours of the drink up close'], [2, 480, 170, 250, 'Diamond ring on green'], [3, 455, 325, 385, 'Pair of gold earrings']];
-  const SUBJ = [[0, 338, 262, .8], [1, 340, 215, .95], [3, 400, 310, 1.1], [2, 335, 180, 1.25]];
+  // the eight photos that come out of the camera, and what they show
+  const BEST = [['p-necklace', 'Kundan necklace with emerald drops'], ['p-rose', 'Rose lotion with flying petals'], ['p-mocktail', 'Layered drink with mint'], ['p-ring', 'Model showing a statement ring'], ['p-perfume-duo', 'Two perfume bottles'], ['p-conditioner', 'Hair conditioner on black glass'], ['p-valley', 'Perfume bottle in blue fabric'], ['p-facewash', 'Face wash with tree bark']];
+  // photo, centre of the product in it (photos are 960 by 1200), speed
+  const SUBJ = [['p-rose', 475, 700, .8], ['p-mocktail', 470, 575, .95], ['p-serum', 480, 600, 1.1], ['p-ring', 595, 785, 1.25]].map(([n, ...r]) => [NAMES.indexOf(n), ...r]);
   const SET = ['1/200  f/2.8  ISO 100', '1/160  f/4  ISO 200', '1/250  f/8  ISO 100', '1/125  f/5.6  ISO 200'];
   const cam = { root: null, mode: 'me', n: 0, got: [], t0: 0, next: 0, last: -9, hold: 0, beep: 0, sheet: false, name: '', mute: false, back: null };
   const now = () => performance.now() / 1000;
@@ -138,18 +109,15 @@
   const clickSound = () => loud(() => { burst(0, .035, 'bandpass', 3200, .9); tone(0, .05, 190, 70, .5); burst(.012, .16, 'lowpass', 900, .35); burst(.085, .03, 'bandpass', 2300, .7); tone(.085, .04, 150, 60, .35); for (let i = 0; i < 4; i++) burst(.15 + i * .022, .012, 'highpass', 4200, .12); tone(.25, 1, 2200, 7600, .012); });
   const beepSound = () => loud(() => { tone(0, .05, 2350, 2350, .07); tone(.09, .05, 2350, 2350, .07); });
 
-  const shotOf = i => { // one of Rahul's photos as a print
-    const b = BEST[i]; if (b.url) return b.url; const [p, x, y, h] = b, w = h * .8, c = document.createElement('canvas'); c.width = 640; c.height = 800; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
-    g.drawImage(pics[p], cl(x - w / 2, 0, 668 - w), cl(y - h / 2, 0, 520 - h), w, h, 0, 0, 640, 800); return b.url = c.toDataURL('image/jpeg', .9);
-  };
+  const shotOf = i => pic(BEST[i][0]).src;
   const soft = [];
-  const blurOf = i => { if (soft[i]) return soft[i]; const c = document.createElement('canvas'), s = document.createElement('canvas'); c.width = 668; c.height = 520; const x = c.getContext('2d'); if ('filter' in x) { x.filter = 'blur(13px)'; x.drawImage(pics[i], -26, -20, 720, 560); } else { s.width = 34; s.height = 26; s.getContext('2d').drawImage(pics[i], 0, 0, 34, 26); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, 668, 520); } return soft[i] = c; };
+  const blurOf = i => { if (soft[i]) return soft[i]; const c = document.createElement('canvas'), s = document.createElement('canvas'); c.width = 480; c.height = 600; const x = c.getContext('2d'); if ('filter' in x) { x.filter = 'blur(12px)'; x.drawImage(pics[i], -24, -30, 528, 660); } else { s.width = 28; s.height = 35; s.getContext('2d').drawImage(pics[i], 0, 0, 28, 35); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, 480, 600); } return soft[i] = c; };
   const pose = (t, a) => { // visitor's view: how far the product is from the centre, and how sharp
-    const [, px, py, v] = SUBJ[cam.n % 4], h = Math.min(430, 440 / a), w = h * a, k = t * v + cam.n * 1.7, side = (q, lo, hi) => q < 0 ? q * Math.min(110, Math.max(0, lo)) : q * Math.min(110, Math.max(0, hi));
-    return { w, h, px, py, ox: side(sin(k * 1.25 + 1.1), px - w / 2, 668 - px - w / 2), oy: side(sin(k * .95 + .5), py - h / 2, 520 - py - h / 2), f: Math.pow(.5 + .5 * cos(k * 1.7 + .9), .8) };
+    const [, px, py, v] = SUBJ[cam.n % 4], h = Math.min(860, 780 / a), w = h * a, k = t * v + cam.n * 1.7, side = (q, lo, hi) => q < 0 ? q * Math.min(210, Math.max(40, lo)) : q * Math.min(210, Math.max(40, hi));
+    return { w, h, px, py, ox: side(sin(k * 1.25 + 1.1), px - w / 2, 960 - px - w / 2), oy: side(sin(k * .95 + .5), py - h / 2, 1200 - py - h / 2), f: Math.pow(.5 + .5 * cos(k * 1.7 + .9), .8) };
   };
-  const score = p => Math.round(55 * cl(1.12 - Math.hypot(p.ox, p.oy) / 95) + 45 * cl(p.f * 1.1));
-  const subject = (x, p, W, H) => { const i = SUBJ[cam.n % 4][0], a = [cl(p.px + p.ox - p.w / 2, 0, 668 - p.w), cl(p.py + p.oy - p.h / 2, 0, 520 - p.h), p.w, p.h, 0, 0, W, H]; x.globalAlpha = 1; x.drawImage(blurOf(i), ...a); x.globalAlpha = cl(p.f * 1.15 - .1); x.drawImage(pics[i], ...a); x.globalAlpha = 1; };
+  const score = p => Math.round(55 * cl(1.12 - Math.hypot(p.ox, p.oy) / 175) + 45 * cl(p.f * 1.1));
+  const subject = (x, p, W, H) => { const i = SUBJ[cam.n % 4][0], m = pics[i], u = cl(p.px + p.ox - p.w / 2, 0, 960 - p.w), v = cl(p.py + p.oy - p.h / 2, 0, 1200 - p.h), a = k => [u * k, v * k, p.w * k, p.h * k, 0, 0, W, H]; x.globalAlpha = 1; x.drawImage(blurOf(i), ...a(.5)); x.globalAlpha = cl(p.f * 1.15 - .1); x.drawImage(m, ...a(m.naturalWidth / 960)); x.globalAlpha = 1; };
   const studio = (x, W, H, t) => { // Rahul with his camera; returns where his lens is
     const a = W / H, m = calm.matches ? 0 : 1, z = .965 + .018 * cos(t * .5) * m, bw = a < .75 ? 1280 * a : 960, bh = a < .75 ? 1280 : 960 / a, w = bw * z, h = bh * z, x0 = (a < .75 ? 0 : 0) + (bw - w) * (.5 + .4 * sin(t * .7) * m), y0 = Math.max(0, Math.min(1280 - bh, 1230 - bh)) + (bh - h) * (.5 + .4 * cos(t * .9) * m);
     x.drawImage(me, x0, y0, w, h, 0, 0, W, H); return [(112 - x0) / w * W, (1105 - y0) / h * H];
@@ -188,7 +156,7 @@
   });
   const fire = () => {
     const t = now(); if (!cam.root || cam.sheet || t - cam.last < .8 || cam.hold || cam.got.length >= total() || !pics.every(ok) || !ok(me)) return; wake(); putAway(); let s;
-    if (cam.mode === 'me') s = { img: shotOf(cam.n), alt: BEST[cam.n][4] };
+    if (cam.mode === 'me') s = { img: shotOf(cam.n), alt: BEST[cam.n][1] };
     else { const c = $('cam-c'), p = cam.pose = pose(t - cam.t0, c.width / c.height), o = document.createElement('canvas'), q = { ...p }; if (p.w / p.h > .8) q.w = p.h * .8; else q.h = p.w / .8; o.width = 640; o.height = 800; subject(o.getContext('2d'), q, 640, 800); const v = score(p); s = { img: o.toDataURL('image/jpeg', .88), alt: 'Your photo', s: v, say: v >= 85 ? 'Perfect' : v >= 60 ? 'Good shot' : p.f < .5 ? 'Soft focus' : 'Off centre' }; cam.hold = t; }
     cam.got.push(s); cam.last = t; cam.next = t + 2.7; cam.beep = 0; clickSound(); navigator.vibrate?.(25);
     if (!calm.matches) { $('cam-f').animate([{ opacity: .85 }, { opacity: 0 }], { duration: 380, easing: 'ease-out' }); cam.root.querySelector('.fhead').animate([{ background: '#fff', boxShadow: '0 0 70px 30px rgba(255,245,225,.95)' }, {}], { duration: 600, easing: 'ease-out' }); }
@@ -218,7 +186,7 @@
     else if (q === 'big') big(+b.dataset.i); else if (q === 'small') b.remove(); else if (q === 'book') { closeCam(); $('book')?.scrollIntoView({ block: 'start' }); }
   });
   document.addEventListener('keydown', e => { if (!cam.root) return; if (e.key === 'Escape') { const g = cam.root.querySelector('.bigp'); g ? g.remove() : closeCam(); } if (e.key === 'Tab') { const l = [...cam.root.querySelectorAll('button:not(:disabled)')].filter(b => b.offsetParent), f = l[0], z = l.at(-1); if (e.shiftKey && document.activeElement === f) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); f.focus(); } } });
-  const loop = ms => { drawReel(ms / 1000); drawCam(ms / 1000); requestAnimationFrame(loop); };
+  const loop = ms => { requestAnimationFrame(loop); drawReel(ms / 1000); drawCam(ms / 1000); };
   requestAnimationFrame(loop);
   window.RBPlay = { reelHTML, gameHTML };
 }

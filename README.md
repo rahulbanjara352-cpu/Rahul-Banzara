@@ -25,7 +25,7 @@ The admin opens with your owner code and then your Google account. See [SETUP.md
 ## Change things
 
 - Prices, hours, links, packages: in the admin, **Settings** and **Calendar**
-- Photos: replace the files in `assets/img/`, keeping the same names
+- Photos: `assets/img/p-*.webp` (gallery) and `f-*.webp` (film posters). The lists `WORK` and `FILMS` are at the top of `assets/app.js`
 - Design: `assets/style.css`
 - Working: `assets/app.js` (all screens), `admin/backend.js` (login and database), `assets/site.js` (website booking), `assets/play.js` (motion and camera)
 
