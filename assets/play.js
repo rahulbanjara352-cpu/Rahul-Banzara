@@ -6,7 +6,7 @@
   const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, lerp = (a, b, k) => a + (b - a) * k, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const rnd = i => { const x = sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }; // same number every time
   // Photos used by the reel and the camera. They load after the page itself.
-  const NAMES = ['p-rose', 'p-serum', 'p-mocktail', 'p-ring', 'p-necklace', 'p-perfume-duo', 'p-vitaminc', 'p-valley', 'p-conditioner', 'p-facewash', 'p-ethnic', 'p-earrings', 'f-eyewear', 'f-candle', 'f-coffee', 'f-affogato'];
+  const NAMES = ['p-rose', 'p-serum', 'p-mocktail', 'p-ring', 'p-necklace', 'p-perfume-duo', 'p-vitaminc', 'p-valley', 'p-conditioner', 'p-facewash', 'p-ethnic', 'p-earrings', 'f-eyewear', 'f-candle', 'f-coffee', 'f-affogato', 'f-arch', 'f-palace', 'f-sakura', 's-factory', 's-press', 's-packs'];
   const pics = NAMES.map(() => new Image()), loadPics = () => pics.forEach((p, i) => { p.src = `${ROOT}assets/img/${NAMES[i]}.webp`; });
   document.readyState === 'complete' ? loadPics() : addEventListener('load', loadPics);
   const pic = n => pics[NAMES.indexOf(n)];
@@ -14,7 +14,7 @@
 
   /* ---------- the reel: one moving scene for each type of shoot ---------- */
   const glow = (x, W, H, px, py, r, stops) => { const g = x.createRadialGradient(W * px, H * py, 0, W * px, H * py, Math.max(W, H) * r); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); x.fillStyle = g; x.fillRect(0, 0, W, H); };
-  const at = (W, H) => W > H ? [W * .77, H * .48, H] : [W * .5, H * .36, W * .82]; // centre and size of the drawing: right on wide, top on phones
+  const at = (W, H) => W > H * 1.3 ? [W * .77, H * .48, H] : [W * .5, H * .36, W * .82]; // centre and size of the drawing: right on wide, top on phones
   const SCENES = {
     music(x, W, H, t) { // bars around a speaker, beating
       const [cx, cy, u] = at(W, H), beat = Math.pow(1 - (t * 2 % 1), 3);
@@ -25,25 +25,11 @@
       const r = u * (.17 + beat * .022), g = x.createRadialGradient(cx - r * .3, cy - r * .3, 0, cx, cy, r); g.addColorStop(0, '#ffb05c'); g.addColorStop(.6, '#ef5a30'); g.addColorStop(1, '#7d2415'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill();
       x.fillStyle = '#14090c'; x.beginPath(); x.arc(cx, cy, r * .3, 0, TAU); x.fill(); x.lineCap = 'butt';
     },
-    film(x, W, H, t) { // projector beam, dust and wide-screen bars
-      x.fillStyle = '#10070a'; x.fillRect(0, 0, W, H);
-      const px = W * 1.02, py = H * .1, f = .82 + .12 * sin(t * 19) * sin(t * 7), sw = sin(t * .5) * H * .06;
-      const g = x.createRadialGradient(px, py, 0, px, py, W * 1.1); g.addColorStop(0, `rgba(255,228,190,${f})`); g.addColorStop(.35, `rgba(248,127,35,${f * .5})`); g.addColorStop(1, 'rgba(109,38,31,.05)');
-      x.fillStyle = g; x.beginPath(); x.moveTo(px, py); x.lineTo(-W * .1, H * .22 + sw); x.lineTo(-W * .1, H * 1.25 + sw); x.closePath(); x.fill();
-      for (let i = 0; i < 90; i++) { const k = (rnd(i) + t * .035 * (.4 + rnd(i + 9))) % 1, d = 1 - k, y = lerp(py, H * (.22 + rnd(i + 40) * 1), d) + sin(t + i) * H * .015; x.fillStyle = `rgba(255,236,215,${.15 + rnd(i + 70) * .6})`; x.beginPath(); x.arc(W * k, y, Math.max(W, H) * (.0008 + rnd(i + 3) * .0022), 0, TAU); x.fill(); }
-      const b = H * lerp(0, .09, cl((t % 100) * 1.4)); x.fillStyle = '#000'; x.fillRect(0, 0, W, b); x.fillRect(0, H - b, W, b);
-    },
     event(x, W, H, t) { // party lights out of focus, with paper falling
       x.fillStyle = '#1d0a0d'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 34; i++) { const r = Math.max(W, H) * (.02 + rnd(i) * .05), px = W * (.25 + rnd(i + 20) * .8) + sin(t * .4 + i) * W * .02, py = H * rnd(i + 50) * .85 + cos(t * .3 + i * 2) * H * .02, a = .1 + .22 * Math.abs(sin(t * (.5 + rnd(i + 5)) + i)); x.fillStyle = ['rgba(255,162,77,', 'rgba(241,90,58,', 'rgba(255,214,170,'][i % 3] + a + ')'; x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill(); }
       x.globalCompositeOperation = 'source-over';
       for (let i = 0; i < 60; i++) { const k = (rnd(i + 7) + t * (.09 + rnd(i) * .1)) % 1, s = Math.max(W, H) * .008; x.save(); x.translate(W * rnd(i + 33) + sin(t * 1.4 + i) * W * .02, H * (k * 1.1 - .05)); x.rotate(t * 2 * (rnd(i) - .5) + i); x.scale(1, cos(t * 4 + i)); x.fillStyle = ['#ffa24d', '#f15a3a', '#ffece1'][i % 3]; x.fillRect(-s, -s / 2, s * 2, s); x.restore(); }
-    },
-    corporate(x, W, H, t) { // a skyline switching its lights on
-      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5a1a16'); g.addColorStop(.6, '#ef6a35'); g.addColorStop(1, '#ffb871'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-      x.fillStyle = '#ffe0bd'; x.beginPath(); x.arc(W * .72, H * lerp(.6, .34, cl(t / 5)), Math.min(W, H) * .13, 0, TAU); x.fill();
-      for (let l = 0; l < 3; l++) { const bw = Math.max(W, H) * (.05 + l * .017), sh = t * W * .008 * (l + 1), n = Math.ceil(W / bw) + 2, s0 = Math.floor(sh / bw); for (let i = 0; i < n; i++) { const id = i + s0 + l * 100, h = H * (.62 - l * .13) * (.55 + rnd(id) * .5) * cl(t * 1.6 - i / n * .8), px = i * bw - (sh - s0 * bw); x.fillStyle = ['#a03a22', '#61201b', '#1f0b0e'][l]; x.fillRect(px, H - h, bw * .92, h);
-        if (l) for (let a = 0; a < 3; a++) for (let b = 0; b < 14; b++) { const y = H - h + bw * .2 + b * bw * .34; if (y > H || rnd(id * 7 + a * 31 + b * 13) < .55) continue; x.fillStyle = `rgba(255,205,140,${cl(sin(t * .8 + rnd(id + a + b * 5) * 9) * 2 + .6)})`; x.fillRect(px + bw * (.14 + a * .24), y, bw * .14, bw * .17); } } }
     },
     lens(x, W, H, t) { // an aperture opening and closing
       const [cx, cy, u] = at(W, H), R = u * .4, o = .5 + .42 * sin(t * 1.2), n = 8; glow(x, W, H, cx / W, cy / H, .7, ['#6d261f', '#2a1012', '#14090c']);
@@ -57,12 +43,14 @@
   const film = (...names) => (x, W, H, t) => {
     const l = names.map(pic); if (!l.every(ok)) { glow(x, W, H, .7, .4, .7, ['#7d2415', '#3a1214', '#14090c']); return; }
     const put = (im, px, py, w, h, z, dy) => { const a = w / h, iw = im.naturalWidth, ih = im.naturalHeight, bw = Math.min(iw, ih * a), bh = bw / a, sw = bw / z, sh = bh / z; x.drawImage(im, (iw - sw) / 2, cl((ih - sh) / 2 + dy * (ih - sh) / 2, 0, ih - sh), sw, sh, px, py, w, h); };
-    if (W <= H) { const n = Math.floor(t / 1.4) % 3, q = (t / 1.4) % 1; put(l[n], 0, 0, W, H, 1.04 + q * .07, n % 2 ? .4 - q * .8 : q * .8 - .4); if (q < .12) { x.fillStyle = `rgba(255,240,225,${(.12 - q) * 4})`; x.fillRect(0, 0, W, H); } return; }
+    if (W <= H * 1.3) { const n = Math.floor(t / 1.4) % 3, q = (t / 1.4) % 1; put(l[n], 0, 0, W, H, 1.04 + q * .07, n % 2 ? .4 - q * .8 : q * .8 - .4); if (q < .12) { x.fillStyle = `rgba(255,240,225,${(.12 - q) * 4})`; x.fillRect(0, 0, W, H); } return; }
     x.fillStyle = '#14090c'; x.fillRect(0, 0, W, H); const w = W * .235, g = W * .012, x0 = W * .29, sl = H * .1;
     l.forEach((im, i) => { const k = 1 - Math.pow(1 - cl((t - i * .12) / .8), 4), px = x0 + i * (w + g), off = (1 - k) * H * (i % 2 ? -1.1 : 1.1); x.save(); x.beginPath(); x.moveTo(px + sl, off); x.lineTo(px + w + sl, off); x.lineTo(px + w - sl, H + off); x.lineTo(px - sl, H + off); x.closePath(); x.clip(); put(im, px - sl, off, w + sl * 2, H, 1.05 + t * .018, (i % 2 ? 1 : -1) * (.9 - t * .36));
       const s = px - sl - w + ((t * .42 + i * .16) % 1.6) * w * 3, lg = x.createLinearGradient(s, 0, s + w * .8, H * .25); lg.addColorStop(0, 'rgba(255,240,220,0)'); lg.addColorStop(.5, 'rgba(255,240,220,.2)'); lg.addColorStop(1, 'rgba(255,240,220,0)'); x.fillStyle = lg; x.fillRect(px - sl, off, w + sl * 2, H); x.restore(); });
   };
-  Object.assign(SCENES, { ad: film('p-rose', 'p-serum', 'p-vitaminc'), product: film('p-perfume-duo', 'p-necklace', 'p-conditioner'), fashion: film('p-ethnic', 'p-earrings', 'f-eyewear'), reels: film('f-candle', 'f-coffee', 'f-affogato') });
+  Object.assign(SCENES, { ad: film('p-rose', 'p-serum', 'p-vitaminc'), product: film('p-perfume-duo', 'p-necklace', 'p-conditioner'), fashion: film('p-ethnic', 'p-earrings', 'f-eyewear'), reels: film('f-candle', 'f-coffee', 'f-affogato'), corporate: film('s-factory', 's-press', 's-packs') });
+  const shorts = film('f-palace', 'f-arch', 'f-sakura');
+  SCENES.film = (x, W, H, t) => { shorts(x, W, H, t); const b = H * lerp(0, .08, cl(t * 1.4)); x.fillStyle = '#000'; x.fillRect(0, 0, W, b); x.fillRect(0, H - b, W, b); }; // wide-screen bars
   const sceneOf = k => SCENES[[[/music|song/i, 'music'], [/short|film(?!.*ad)/i, 'film'], [/product|food/i, 'product'], [/fashion|model|cloth/i, 'fashion'], [/reel|social/i, 'reels'], [/event|wedding|party/i, 'event'], [/corporate|company|business/i, 'corporate']].find(([r]) => !/^ad\b/i.test(k) && r.test(k))?.[1] || (/^ad\b|advert|commercial/i.test(k) ? 'ad' : 'lens')];
 
   const HOLD = 4.2, reel = { kinds: [], i: 0, old: -1, t0: 0, tOld: 0, stop: false };
