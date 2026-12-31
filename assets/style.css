@@ -218,3 +218,10 @@ canvas.inv{width:100%;border:1px solid var(--line);border-radius:10px;display:bl
 .pk p{font-size:18px;font-weight:500;margin:6px 0 18px}
 @container dev (max-width:900px){.b2,.b2+.av1{width:min(100%,176px)}}
 @container dev (max-width:699px){.b2{display:none}.b1{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:20px}.b2+.av1{margin:0;width:100%}.wh>.fig{margin-top:6px}}
+
+/* book and call buttons that stay while scrolling: right side on wide screens, bottom bar on small ones */
+.fabs{position:sticky;bottom:0;height:0;z-index:6;--side:0}.fabs>div{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:26px 12px max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(12,4,5,.88) 45%);opacity:0;transform:translateY(24px);transition:opacity .25s,transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}.fabs.on>div{opacity:1;transform:none;pointer-events:auto}
+.fabs button{flex:1 1 0;max-width:260px;min-height:52px;border:0;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15.5px;font-weight:600;white-space:nowrap;background:#ffe9dc;color:#21130f;box-shadow:0 8px 26px rgba(0,0,0,.4)}.fabs button:first-child{background:linear-gradient(100deg,#f87f23,#f15a3a);color:#1a0c12}
+@container dev (min-width:1290px){.fabs{--side:1}.fabs>div{left:auto;right:12px;bottom:calc(50cqh - 88px);flex-direction:column;padding:0;background:none;transform:translateX(24px)}.fabs button{flex:none;width:84px;min-height:84px;border-radius:20px;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.15;white-space:normal}.fabs button:hover{transform:translateX(-4px)}.fabs button{transition:transform .2s}}
+@media (prefers-reduced-motion:reduce){.fabs>div{transition:none;transform:none}}
+@container dev (min-width:1290px) and (max-width:1480px){.wf{padding-right:118px}}

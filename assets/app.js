@@ -167,7 +167,7 @@ function clientHTML(){
   <section class="ws" id="game1">${RBPlay.gameHTML(first(p.name))}</section>
   <section class="ws" id="price"><h2>Prices</h2><div class="pk">${S.types.map(t=>`<div><span>${esc(t.name)}, ${num(t.h)} hours</span><strong>${num(t.price)?inr(t.price):'Ask'}</strong>${t.get?`<p>${esc(t.get)}</p>`:''}<button class="b" data-a="typejump" data-v="${esc(t.id)}">Pick a date</button></div>`).join('')}</div>${T.length?`<div class="how">${T.map(([a,b])=>`<div><p>${a}</p><b>${b}</b></div>`).join('')}</div>`:''}</section>
   <section class="ws" id="book"><div class="bk1"><div><h2 style="margin-bottom:14px">Book your shoot</h2><p>Choose the work, pick a free day, and send it on WhatsApp. ${esc(first(p.name))} checks it and replies there. The day is yours once he confirms.</p></div><div class="flow" id="flow">${flowHTML()}</div></div></section>
-  <footer class="wf" id="contact"><div><h2>Let’s shoot</h2><div class="ct"><a href="${esc(waLink(p.wa,'Hi '+first(p.name)+', '))}" target="_blank" rel="noopener">WhatsApp +${digits(p.wa)}</a><a href="mailto:${esc(p.email)}">${esc(p.email)}</a>${ig?`<a href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener">Instagram @${ig}</a>`:''}${li?`<a href="https://www.linkedin.com/in/${li}/" target="_blank" rel="noopener">LinkedIn ${esc(p.name)}</a>`:''}${be?`<a href="https://www.behance.net/${be}" target="_blank" rel="noopener">Behance</a>`:''}</div></div></footer></div>`;
+  <footer class="wf" id="contact"><div><h2>Let’s shoot</h2><div class="ct"><a href="${esc(waLink(p.wa,'Hi '+first(p.name)+', '))}" target="_blank" rel="noopener">WhatsApp +${digits(p.wa)}</a><a href="mailto:${esc(p.email)}">${esc(p.email)}</a>${ig?`<a href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener">Instagram @${ig}</a>`:''}${li?`<a href="https://www.linkedin.com/in/${li}/" target="_blank" rel="noopener">LinkedIn ${esc(p.name)}</a>`:''}${be?`<a href="https://www.behance.net/${be}" target="_blank" rel="noopener">Behance</a>`:''}</div></div></footer><div class="fabs" role="group" aria-label="Book"><div><button data-a="jump" data-v="book">${ic('cal')}<span>Book a shoot</span></button><button data-a="callfirst">${ic('phone')}<span>Ask for a call</span></button></div></div></div>`;
 }
 
 /* ---------- money ---------- */
@@ -626,7 +626,7 @@ function callHTML(){
   return`<div><h3>Ask for a call</h3><p class="mute">Tell ${nm} your idea first. No payment, no date fixed.</p></div>${I('name','Your name','autocomplete="name"')}${I('phone','Phone number','inputmode="tel" autocomplete="tel"')}<label class="f">What do you want to shoot?<textarea id="c-note" data-c="note" rows="2">${esc(f.note)}</textarea></label><div class="f">Which day?<div class="slots s4">${ds.map((k,i)=>`<button class="${k===c.cd?'on':''}" data-a="ccd" data-v="${k}" aria-pressed="${k===c.cd}">${k===today()?'Today':k===addDays(today(),1)?'Tomorrow':day(k)}</button>`).join('')}</div></div><div class="f">What time?<div class="slots s3">${sl.map(([a,b,n])=>`<button class="${a===c.cs?'on':''}" data-a="ccs" data-v="${a}" aria-pressed="${a===c.cs}">${n}<small>${t12(a)} – ${t12(b)}</small></button>`).join('')}</div></div><p class="err" id="cerr" hidden>Add your name and phone number.</p><div class="fnav"><button class="b" data-a="cbook" aria-label="Back to booking" style="min-height:52px">${ic('left')}</button><a class="b p" id="cgo" data-a="ccallsend" target="_blank" rel="noopener" href="${esc(waLink(S.p.wa,callMsg()))}">Ask for a call on WhatsApp</a></div><p class="mute sm">WhatsApp opens with your message. Press send there.</p>`;
 }
 function flow(){
-  const b=$('flow');if(!b)return render();const id=document.activeElement?.id;b.innerHTML=flowHTML();if(id&&b.querySelector('#'+CSS.escape(id)))$(id).focus({preventScroll:true});
+  const b=$('flow');if(!b)return render();const id=document.activeElement?.id;b.innerHTML=flowHTML();if(id&&b.querySelector('#'+CSS.escape(id)))$(id).focus({preventScroll:true});fabs();
 }
 let lastV='';
 function render(){
@@ -636,8 +636,14 @@ function render(){
   frame();$('app').style.minHeight=$('app').offsetHeight+'px';$('app').innerHTML=ui.mode==='admin'&&owner?studioHTML():clientHTML();
   for(const i in keep)if($(i))$(i).value=keep[i];if($('app').querySelector('.board'))$('app').querySelector('.board').scrollLeft=bx;
   if(id&&$(id)){$(id).focus({preventScroll:true});try{$(id).setSelectionRange(ps,ps)}catch(e){}}
-  $('app').offsetHeight;$('app').style.minHeight='';if($('scr').scrollTop!==sy)$('scr').scrollTop=sy;
+  $('app').offsetHeight;$('app').style.minHeight='';if($('scr').scrollTop!==sy)$('scr').scrollTop=sy;fabs();
 }
+// The two fixed buttons: shown after the first screen's own buttons are gone. On small screens they hide over the booking form.
+function fabs(){
+  const f=document.querySelector('.fabs'),t=document.querySelector('.talk1');if(!f||!t)return;const v=$('scr').getBoundingClientRect(),q=t.getBoundingClientRect(),b=$('flow')?.getBoundingClientRect(),side=getComputedStyle(f).getPropertyValue('--side').trim()==='1';
+  const on=q.bottom<v.top+8&&(side||!b||b.bottom<v.top+90||b.top>v.bottom-90);f.classList.toggle('on',on);f.inert=!on;
+}
+document.addEventListener('scroll',fabs,{capture:true,passive:true});addEventListener('resize',fabs);
 let lastFocus=null;
 function renderModal(){const m=ui.modal,old=$('modal').querySelector('.dr'),k=JSON.stringify(m),sm=old?.dataset.k===k,top=sm?old.scrollTop:0,id=document.activeElement?.id,op=sm&&!!old.querySelector('details[open]');if(!old&&m)lastFocus=document.activeElement;$('modal').innerHTML=m?M[m.n].html(m.id):'';const n=$('modal').querySelector('.dr');$('scr').style.overflow=n?'hidden':'';if(!n){if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});return}n.dataset.k=k;if(op&&n.querySelector('details'))n.querySelector('details').open=true;n.scrollTop=top;if(sm)id&&$(id)?.focus({preventScroll:true});else n.querySelector('header button').focus({preventScroll:true});M[m.n].after?.(m.id)}
 async function act(el,e){const a=el.dataset.a;if(a==='bg'&&e.target!==el)return;if(A[a].constructor.name==='AsyncFunction'){if(busyAct)return;busyAct=true;try{await A[a](el.dataset.v,el,e)}catch(x){console.error(x);fail(x)}finally{busyAct=false}}else A[a](el.dataset.v,el,e)}
