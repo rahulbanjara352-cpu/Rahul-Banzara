@@ -13,6 +13,8 @@ window.RB_SITE = {
     "advance": "50",
     "cancel": "Before 48 hours",
     "travel": "",
+    "city": "Vadodara",
+    "tkm": "",
     "hold": "48",
     "linkedin": "rahul-banzara-8531061a3"
   },

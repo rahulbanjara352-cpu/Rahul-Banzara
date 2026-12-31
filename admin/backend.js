@@ -108,7 +108,12 @@
       p.catch(e => { if (late) { console.error(e); alert('A change could not be saved online (' + (e.code || 'error') + ').'); } });
       return Promise.race([p, wait(navigator.onLine ? 8000 : 0).then(() => { late = true; })]);
     };
-    const set = (p, v) => send(FB.setDoc(ref(p), v));
+    const free = id => /^[A-Za-z0-9]{20}$/.test(id) && FB.deleteDoc(ref('holds/' + id)).catch(e => console.warn('hold', e.code));
+    const set = (p, v) => {
+      const [c, id] = p.split('/');
+      if (c === 'bookings' && (v.status !== 'pending' || v.del)) free(id); // answered: the website stops showing the day as on hold
+      return send(FB.setDoc(ref(p), v));
+    };
     RB.db = {
       collection: c => ({ onSnapshot: (cb, bad) => FB.onSnapshot(FB.collection(fs, c), cb, bad) }),
       doc: p => ({ set: v => set(p, v), delete: () => send(FB.deleteDoc(ref(p))), onSnapshot: (cb, bad) => FB.onSnapshot(ref(p), s => cb({ exists: s.exists(), data: () => s.data() }), bad) })
@@ -141,10 +146,14 @@
       if (!d.metadata.fromCache) FB.runTransaction(fs, async tx => {
         const s = await tx.get(d.ref); if (!s.exists()) return;
         const r = s.data(), y = (RB.site.types || []).find(t => t.id === r.typeId), at = r.at?.toMillis?.() || Date.now();
-        tx.set(ref('bookings/' + d.id), { ...r, at, e: Math.min(1440, Math.round(r.s + (+y?.h || 4) * 60)), typeName: y?.name || 'Shoot', amount: +y?.price || 0, status: 'pending' });
+        if (r.typeId === 'call') tx.set(ref('leads/' + d.id), { name: r.name, phone: r.phone, src: 'Website', need: r.kind, budget: '', note: r.idea, next: r.date, tm: r.s, call: true, stage: 0, log: [], at });
+        else tx.set(ref('bookings/' + d.id), { ...r, at, e: Math.min(1440, Math.round(r.s + (+y?.h || 4) * 60)), typeName: y?.name || 'Shoot', amount: +y?.price || 0, status: 'pending' });
         tx.delete(d.ref);
       }).catch(e => console.error('request', e));
     }), e => console.error(e));
+
+    // Holds older than a week are not needed any more
+    const sweep = () => once(FB.collection(fs, 'holds')).then(q => q.docs.forEach(d => { if ((d.data().at?.toMillis?.() || Date.now()) < Date.now() - 7 * 864e5) FB.deleteDoc(d.ref); })).catch(e => console.warn('holds', e.code));
 
     // First time online: bring what this browser had saved before
     const moveOld = async () => {
@@ -169,7 +178,7 @@
         if (e.code === 'permission-denied') { await FB.signOut(auth); running = false; google.disabled = false; gm(user.email + ' cannot open this studio. Use your owner account.'); return; }
         console.error(e); RB.site ||= window.RB_SITE;
       }
-      $('glogin').hidden = true; RB.warning = openToAll(); startApp(); takeRequests();
+      $('glogin').hidden = true; RB.warning = openToAll(); startApp(); takeRequests(); sweep();
     }));
     google.onclick = async () => {
       google.disabled = true; gm('');

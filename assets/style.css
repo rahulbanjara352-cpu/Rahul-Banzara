@@ -204,3 +204,12 @@ canvas.inv{width:100%;border:1px solid var(--line);border-radius:10px;display:bl
 .ab{max-width:960px;margin-inline:auto}.abt h2{font-size:clamp(50px,7.8cqw,106px);margin-bottom:16px}.abt p{font-size:18px;margin-bottom:22px}
 @container dev (max-width:699px){.stage{height:min(94cqw,400px)}.wb .rt h2{font-size:clamp(46px,14cqw,84px)}}
 @container dev (max-width:760px){.abt h2{font-size:clamp(56px,17.5cqw,110px)}.af{width:76%}}
+
+/* booking: day colours, call first, estimate */
+.dd.hld,.wb .dd.hld:not(.no):not(.pa):not(.sel){background:#ffc42e;color:#21130f;border-color:#ffc42e}.dd.bk,.wb .dd.bk{background:#7a1f1c;color:#ffd9d0;border-color:#7a1f1c;font-weight:500}
+.lg{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mute)}.lg span{display:flex;align-items:center;gap:7px}.lg .dd{width:20px;height:20px;border-radius:6px;display:block;flex:none}
+.hnote,.tnote{font-size:14px;color:var(--ink)}
+.talk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:18px}.talk span{flex:1 1 200px}.wb .talk1{min-height:54px;padding:0 22px;border-radius:99px}
+.est{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.est div{display:flex;justify-content:space-between;gap:16px}.est b{text-align:right}
+.cbx{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:16px;cursor:pointer}.cbx input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:#f4683f}.cbx b,.cbx small{display:block}.cbx small{color:var(--mute);font-size:14px;margin-top:2px;font-weight:400}
+.slots.s4{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.slots.s3{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}.slots small{display:block;font-size:12px;font-weight:400}.slots.s3 button{height:auto;padding:9px 6px}

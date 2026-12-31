@@ -37,6 +37,18 @@ service cloud.firestore {
       allow create: if id.matches('^[A-Za-z0-9]{20}$') && goodRequest(request.resource.data);
       allow read, delete: if isOwner();
     }
+    // Days on hold: only day and time, no client details. Made together with a request.
+    match /holds/{id} {
+      allow read: if true;
+      allow create: if id.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['d','s','e','at']) && request.resource.data.at == request.time
+        && request.resource.data.e is int && request.resource.data.e > request.resource.data.s && request.resource.data.e <= 1440
+        && !exists(/databases/$(database)/documents/requests/$(id))
+        && getAfter(/databases/$(database)/documents/requests/$(id)).data.date == request.resource.data.d
+        && getAfter(/databases/$(database)/documents/requests/$(id)).data.s == request.resource.data.s
+        && getAfter(/databases/$(database)/documents/requests/$(id)).data.urgent == false;
+      allow delete: if isOwner();
+    }
     // Team page: shoots and edits without prices
     match /share/team {
       allow read: if isOwner() || isTeam();
