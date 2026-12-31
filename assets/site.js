@@ -44,7 +44,7 @@
     fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(C.projectId)}/databases/(default)/documents:runQuery?key=${encodeURIComponent(C.apiKey)}`, {
       method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'holds' }], where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'GREATER_THAN', value: { timestampValue: new Date(Date.now() - 7 * 864e5).toISOString() } } }, limit: 300 } })
-    }).then(r => r.ok ? r.json() : [])
+    }).then(r => { RB.holdsOn = r.ok; return r.ok ? r.json() : []; })
       .then(l => { RB.holds = l.filter(x => x.document).map(x => x.document.fields).map(f => ({ d: f.d.stringValue, s: +f.s.integerValue, e: +f.e.integerValue, at: Date.parse(f.at.timestampValue) })); if (started) RB.onHolds?.(); })
       .catch(e => console.warn('No holds:', e.message));
     fetch(url('public/site?'), { cache: 'no-store' })
