@@ -1,5 +1,6 @@
 // What clients see: name, links, prices, hours. Used until the database is connected.
 window.RB_SITE = {
+  "v": 2,
   "p": {
     "brand": "RB Photography",
     "name": "Rahul Banzara",
@@ -13,6 +14,8 @@ window.RB_SITE = {
     "advance": "50",
     "cancel": "Before 48 hours",
     "travel": "",
+    "edit": "Extra",
+    "deliver": "",
     "city": "Vadodara",
     "tkm": "",
     "hold": "48",
@@ -83,12 +86,10 @@ window.RB_SITE = {
   "window": 90,
   "kinds": [
     "Ad film",
-    "Music video",
     "Short film",
     "Product",
     "Fashion",
     "Reels",
-    "Event",
     "Corporate",
     "Other"
   ],
