@@ -1,6 +1,6 @@
 // What clients see: name, links, prices, hours. Used until the database is connected.
 window.RB_SITE = {
-  "v": 2,
+  "v": 3,
   "p": {
     "brand": "RB Photography",
     "name": "Rahul Banzara",
@@ -26,13 +26,13 @@ window.RB_SITE = {
       "id": "full",
       "name": "Full day",
       "h": 8,
-      "price": 10000
+      "price": 12000
     },
     {
       "id": "half",
       "name": "Half day",
       "h": 4,
-      "price": 5000
+      "price": 6000
     }
   ],
   "week": [
